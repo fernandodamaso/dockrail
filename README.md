@@ -72,7 +72,8 @@ with the same feature-readiness checks and guides optional setup through the run
 shell's `PATH` to use `dockrail` by name.
 
 Upgrading from SmartDock (plugin ID `io.github.fernandodamaso.smartdock`)?
-Dockrail 3.0.0 uses a new plugin ID, so reinstall once. Your settings in
+Dockrail 3.0.0 introduced the new plugin ID (retained in 3.1.0), so
+reinstall once when upgrading from SmartDock. Your settings in
 `~/.config/dockrail` (or legacy `~/.config/smartdock`) are kept:
 
 ```bash
@@ -469,9 +470,13 @@ for atomic patches, dry runs, persistence errors, reset scope and safe exports.
 [`config/dock.json`](config/dock.json) contains bundled defaults, not necessarily
 the running configuration.
 
-The CLI is the configuration interface for AI coding agents and automation.
-The accepted [Settings 3.1 design](docs/SETTINGS.md) is not shipped yet; there is
-no live preference preview. **Change Icon** remains the sole icon editor:
+The CLI remains the complete configuration interface for AI coding agents
+and automation. Dockrail 3.1 also includes a host-owned graphical Settings
+panel on Omarchy, available from the sidebar Settings gear and through
+`dockrail settings` against a running host. Settings applies changes through
+the same writer as the CLI; it does not create a separate unsaved-preview
+configuration. See the [Settings design and behavior](docs/SETTINGS.md).
+**Change Icon** remains the sole icon editor:
 right-click an app, window or pinned app and choose **Change Icon…** to edit its app-wide, browser-profile or window-title icon
 through the same host writer. The dock, ordinary window previews, application picker,
 context menus, drag reordering, workspace controls and Trash remain available.
@@ -735,6 +740,56 @@ only for a grouped icon with at least two live windows. High-resolution vertical
 deltas accumulate in 120-unit steps, residual input resets after about 220 ms,
 and minimized targets restore through the shared host-owned window controller
 before focus.
+
+### External drag hover navigation
+
+Holding a file, image, text selection or other externally draggable content and
+hovering a Dockrail window or workspace navigates there without releasing the
+drag, so the original drag continues into the destination application.
+
+```json
+{
+  "dragHoverNavigationEnabled": true,
+  "dragHoverDelayMs": 500
+}
+```
+
+- `dragHoverNavigationEnabled` (default `true`) turns the gesture on or off.
+- `dragHoverDelayMs` (default `500`, integer `100–2000`, 100 ms steps) is how
+  long the pointer must rest on one stable destination before it activates.
+
+In the **sidebar**, hovering a window row focuses that exact window in place, a
+workspace row or badge switches to that workspace, an exact browser-tab row
+focuses its browser window and selects that tab, and a collapsed application row
+expands once so its windows become reachable. The leading inline workspace badge
+wins over the row that contains it.
+
+In the **classic dock**, hovering a running application icon focuses that window,
+with app grouping a multiwindow icon opens its existing window preview so a
+specific tile can be targeted, and hovering a workspace header or strip cell
+switches workspace.
+
+Behaviour worth knowing:
+
+- Activation happens once per hovered target; moving inside the same target does
+  not re-arm it, and a new drag can activate the same target again.
+- The dock reveals from its existing edge strip during a drag and stays open
+  while the drag is on the dock or its window preview.
+- Releasing on Dockrail never takes the content: the drop is rejected so the
+  source drag ends normally. Escape cancels and leaves you at the reached
+  destination (no focus or workspace restore).
+- Hovering never launches, minimizes, closes, relocates or writes configuration,
+  and the drag's payload is never read.
+- Ctrl during the drag never triggers the Ctrl-click relocation path.
+
+Qualified on a real desktop for sidebar window/workspace targets (including
+mirrored cross-monitor targets), classic running-icon targets and their reveal
+strip during a held drag, multiwindow preview tile selection with grouped
+windows, and text/image drags — verified by the desktop owner on the installed
+build. XWayland drag sources are untested by choice: this desktop has no X11
+application that can drag content out, so there was nothing to exercise. A
+measured cursor-shape check also remains open; see
+`tests/runtime/external-drag-navigation.md`.
 
 ### Window scope filtering
 
