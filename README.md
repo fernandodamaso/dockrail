@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <em>The still above is the current preview. Clip list: <a href="docs/media/RECORDING.md">docs/media/RECORDING.md</a>.</em>
+  <em>Preview and hero clip are from a real 3.1.0 desktop. Clip list: <a href="docs/media/RECORDING.md">docs/media/RECORDING.md</a>.</em>
 </p>
 
 <!--
