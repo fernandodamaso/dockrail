@@ -23,6 +23,10 @@ both recorders use.
 | `docs/media/theming.gif` | 6 s | Switch the Omarchy theme. The dock colors, border, and type follow. |
 | `docs/media/sidebar.gif` | 6 s | Drag empty dock background to the left until that monitor commits to the sidebar. |
 
+Status: `hero.gif` is captured and shown in the README. `autohide`,
+`workspaces`, `pinning`, `theming`, and `sidebar` are still waiting for
+footage; their README tags stay commented until the GIF exists.
+
 Turn auto-hide on only for the auto-hide clip, then set it back if that is
 not your normal dock:
 

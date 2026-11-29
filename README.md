@@ -10,16 +10,17 @@
 </p>
 
 <p align="center">
+  <img src="docs/media/hero.gif" alt="Dockrail magnifying under the pointer" width="800">
+</p>
+
+<p align="center">
   <em>The still above is the current preview. Clip list: <a href="docs/media/RECORDING.md">docs/media/RECORDING.md</a>.</em>
 </p>
 
 <!--
-TODO: record the clips in docs/media/RECORDING.md, then uncomment these tags.
+TODO: record the remaining clips in docs/media/RECORDING.md, then uncomment these tags.
 Do not commit stand-in GIFs.
 
-<p align="center">
-  <img src="docs/media/hero.gif" alt="Dockrail magnifying under the pointer" width="800">
-</p>
 <p align="center">
   <img src="docs/media/autohide.gif" alt="The dock hiding and revealing from the screen edge" width="800">
 </p>
