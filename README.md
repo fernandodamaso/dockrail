@@ -18,7 +18,9 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
 
 ### A dock that knows your workspaces
 
-![Dockrail dock with pinned apps, then workspace cards grouped by monitor](docs/images/dock.png)
+<p align="center">
+  <img src="docs/images/dock.png" alt="Dockrail dock with pinned apps, then workspace cards grouped by monitor" width="609">
+</p>
 
 Pinned apps stay first and running apps are appended automatically. Optional
 workspace cards group running apps by workspace and monitor. Magnification,
@@ -33,14 +35,18 @@ to jump to that exact tab, or mute a service you don't care about. See
 
 ### Your own icons, per app, profile or window
 
-![Change icon dialog choosing a custom SVG for all ComfyUI windows](docs/images/change-icon.png)
+<p align="center">
+  <img src="docs/images/change-icon.png" alt="Change icon dialog choosing a custom SVG for all ComfyUI windows" width="600">
+</p>
 
 Right-click any app or window and choose **Change Icon…** to use a PNG or SVG
-for the whole app, a single Chrome profile, or windows whose title matches.
+for the whole app, a single browser profile, or windows whose title matches.
 
 ### Sidebar mode
 
-![Sidebar footer with pinned apps and the Applications entry](docs/images/sidebar-pinned.png)
+<p align="center">
+  <img src="docs/images/sidebar-pinned.png" alt="Sidebar footer with pinned apps and the Applications entry" width="308">
+</p>
 
 Switch any monitor to a sidebar that lists monitors, workspaces, apps and
 windows, with pinned apps and Applications at the bottom. Add widgets such as
@@ -249,8 +255,8 @@ dockrail t3 unpair --json
 paired and unexpired. `unpair` removes the local pairing; revoke the
 server-side session separately with `t3 auth session list` /
 `t3 auth session revoke <id>` when needed. Only loopback T3 servers are
-supported, and clicking a thread raises the T3 Code window (no thread
-deep link).
+supported, and clicking a thread raises the T3 Code window and opens that
+exact thread.
 
 With the `t3` binary installed, open the sidebar **Add/Manage** picker and
 enable **T3 Code threads**. If you already have sidebar widgets enabled, append
