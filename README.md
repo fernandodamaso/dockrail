@@ -1,14 +1,62 @@
 # Dockrail
 
-> Local Omarchy variant: pinned applications remain first, while grouped
-> running applications from every workspace are appended automatically.
+A developer-focused workspace rail for Hyprland — apps, windows, workspaces, widgets, and coding-agent sessions in one surface. Built with Quickshell and Qt/QML; runs as an Omarchy plugin or standalone.
 
-A developer-focused workspace rail for Hyprland — apps, windows, workspaces, widgets, and coding-agent sessions in one surface, built with Quickshell and Qt/QML.
+<p align="center">
+  <img src="docs/images/chrome-unread.png" alt="Dockrail at the bottom of an Omarchy desktop, with the Chrome card showing unread WhatsApp and Instagram counts" width="760">
+</p>
 
-![Dockrail running at the bottom of an Omarchy desktop](preview.png)
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#configure">Configure</a> ·
+  <a href="docs/CLI_REFERENCE.md">CLI reference</a> ·
+  <a href="docs/SETTINGS.md">Settings</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+## Highlights
+
+### A dock that knows your workspaces
+
+![Dockrail dock with pinned apps, then workspace cards grouped by monitor](docs/images/dock.png)
+
+Pinned apps stay first and running apps are appended automatically. Optional
+workspace cards group running apps by workspace and monitor. Magnification,
+window previews, drag-to-reorder, auto-hide and Omarchy theming are built in.
+
+### Unread counts without switching windows
+
+With the optional browser-profile provider, hovering Chrome opens a card with
+unread counts for WhatsApp, Instagram and Gmail, per Chrome profile. Click a row
+to jump to that exact tab, or mute a service you don't care about. See
+[browser activity](docs/browser-activity.md).
+
+### Your own icons, per app, profile or window
+
+![Change icon dialog choosing a custom SVG for all ComfyUI windows](docs/images/change-icon.png)
+
+Right-click any app or window and choose **Change Icon…** to use a PNG or SVG
+for the whole app, a single Chrome profile, or windows whose title matches.
+
+### Sidebar mode
+
+![Sidebar footer with pinned apps and the Applications entry](docs/images/sidebar-pinned.png)
+
+Switch any monitor to a sidebar that lists monitors, workspaces, apps and
+windows, with pinned apps and Applications at the bottom. Add widgets such as
+Herdr agents and T3 Code threads. See the [sidebar reference](docs/SIDEBAR.md).
+
+### Coding-agent sessions
+
+T3 Code threads, Herdr agents and Claude Desktop sessions show their live status
+on the dock and in the sidebar. Click one to jump straight to it.
 
 ## Features
 
+<details>
+<summary>Full feature list</summary>
+
+- Pinned applications first, with running applications from every workspace appended automatically
 - Smooth pointer-distance magnification
 - Freedesktop application icons and launching
 - Configurable application-icon left, middle, and grouped-window scroll actions
@@ -37,6 +85,8 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
 - Optional auto-hide with screen-edge reveal
 - Live JSON configuration reload
 - Multi-monitor support
+
+</details>
 
 ## Requirements
 
