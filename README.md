@@ -26,6 +26,29 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
 
 ## Highlights
 
+### Move things with the mouse
+
+Drag windows onto other workspaces, send a whole workspace to another monitor,
+or hold a file over the dock to jump to the workspace you want mid-drag.
+
+**Drag a window onto another workspace** (workspace cards layout)
+
+<p align="center">
+  <img src="docs/images/demos/window-to-workspace.gif" alt="Dragging a window from the dock onto another workspace card" width="760">
+</p>
+
+**Drag a whole workspace to the other monitor** (workspace cards layout)
+
+<p align="center">
+  <img src="docs/images/demos/workspace-to-monitor.gif" alt="Dragging a whole workspace card across to the other monitor" width="860">
+</p>
+
+**Hold a file over the dock to jump workspaces mid-drag, then drop it**
+
+<p align="center">
+  <img src="docs/images/demos/external-drag.gif" alt="Holding a file over the dock to switch to another workspace, then dropping the file there" width="760">
+</p>
+
 ### A dock that knows your workspaces
 
 <p align="center">
@@ -35,6 +58,12 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
 Pinned apps stay first and running apps are appended automatically. Optional
 workspace cards group running apps by workspace and monitor. Magnification,
 window previews, drag-to-reorder, auto-hide and Omarchy theming are built in.
+
+Previews appear when an app has several windows (flat layout).
+
+<p align="center">
+  <img src="docs/images/demos/window-previews.gif" alt="Hovering an app with several windows shows a preview of each window" width="760">
+</p>
 
 ### Unread counts without switching windows
 
@@ -63,6 +92,18 @@ for the whole app, a single browser profile, or windows whose title matches.
 Switch any monitor to a sidebar that lists monitors, workspaces, apps and
 windows, with pinned apps and Applications at the bottom. Add widgets such as
 Herdr agents and T3 Code threads. See the [sidebar reference](docs/SIDEBAR.md).
+
+Drag the dock's background to turn it into a sidebar and back.
+
+<p align="center">
+  <img src="docs/images/demos/dock-to-sidebar.gif" alt="Dragging the dock's background turns the dock into a sidebar and back again" width="760">
+</p>
+
+Drag window rows inside the sidebar.
+
+<p align="center">
+  <img src="docs/images/demos/sidebar-drag.gif" alt="Dragging window rows inside the sidebar" width="326">
+</p>
 
 ### Coding-agent sessions
 
@@ -510,6 +551,19 @@ The current action semantics are:
   launches. Ctrl+click moves just the window a plain click would focus (same
   cycling order) to the clicked dock monitor's active workspace and focuses it.
 
+With `focus-or-launch`, Ctrl+click moves the window to the active workspace on the
+dock monitor you clicked.
+
+<p align="center">
+  <img src="docs/images/demos/ctrl-click-pull.gif" alt="Ctrl+clicking an app on the other monitor's dock moves its window to that monitor's active workspace" width="860">
+</p>
+
+Right-click a window and choose Move to Workspace.
+
+<p align="center">
+  <img src="docs/images/demos/right-click-move.gif" alt="Right-clicking a window and choosing Move to Workspace" width="760">
+</p>
+
 Existing configuration files need no migration. If either action key is absent,
 it normalizes to its default; an absent or invalid legacy `clickAction`
 normalizes to `focus-or-launch`. Older `focus` and `launch` action values are
@@ -527,6 +581,10 @@ before focus.
 Holding a file, image, text selection or other externally draggable content and
 hovering a Dockrail window or workspace navigates there without releasing the
 drag, so the original drag continues into the destination application.
+
+<p align="center">
+  <img src="docs/images/demos/external-drag.gif" alt="Holding a file over the dock to switch to another workspace, then dropping the file there" width="760">
+</p>
 
 ```json
 {
@@ -858,6 +916,10 @@ and a floating icon shows the surviving group count. A click below the threshold
 keeps its configured action. Flat/vertical layouts and their pinned reordering
 remain unchanged; there is no new drag setting.
 
+<p align="center">
+  <img src="docs/images/demos/window-to-workspace.gif" alt="Dragging a window from the dock onto another workspace card" width="760">
+</p>
+
 The floating icon uses the same `DockAppIcon` renderer as the dock, including
 CLI icon overrides, bounded fallback and artwork reloads. The scene-local drag
 coordinator remains QtQuick-only; the host supplies its artwork delegate.
@@ -909,6 +971,10 @@ provider is available (see [`docs/browser-tabs.md`](docs/browser-tabs.md)).
 Classic preferences remain unchanged. Check the selected host with
 `dockrail config schema --json` for the settings supported by your installation.
 See the [sidebar developer reference](docs/SIDEBAR.md) for implementation details.
+
+<p align="center">
+  <img src="docs/images/demos/sidebar-drag.gif" alt="Dragging window rows inside the sidebar" width="326">
+</p>
 
 Widgets sit in their own scrollable section below the hierarchy, and PINNED and
 Applications stay fixed. `sidebarWidgets` stores the enabled order and
