@@ -114,6 +114,10 @@ Drag window rows inside the sidebar.
 T3 Code threads, Herdr agents and Claude Desktop sessions show their live status
 on the dock and in the sidebar. Click one to jump straight to it.
 
+<p align="center">
+  <img src="docs/images/demos/agent-rows.gif" alt="Hovering the T3 Code icon on the dock opens the thread list with each thread's live status" width="760">
+</p>
+
 ## Features
 
 <details>
@@ -807,6 +811,12 @@ Workspace cards are a classic-dock layout; the sidebar keeps its own hierarchy.
 Window scope, workspace sorting and urgent-outside-scope affect the flat layout;
 their saved values are preserved. Use `workspaceGroups` to group applications in
 workspace cards; the legacy `groupWindows` setting is deprecated.
+
+Click a workspace card's number to switch to that workspace.
+
+<p align="center">
+  <img src="docs/images/demos/workspace-headers.gif" alt="Clicking workspace numbers on the dock switches between workspaces 2, 3 and back to 1" width="760">
+</p>
 
 By default, `workspaceMonitorScope: all` shows the same ordered monitor sections,
 workspaces and applications on every monitor dock. When more than one monitor is
