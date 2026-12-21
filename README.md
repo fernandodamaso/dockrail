@@ -974,7 +974,8 @@ Applications stay fixed. `sidebarWidgets` stores the enabled order and
 
 ## Integrations
 
-Optional connections to coding agents, browsers and app launchers.
+Optional connections to coding agents, browsers and app launchers, plus
+per-window icon rules.
 
 ### Herdr agents
 
