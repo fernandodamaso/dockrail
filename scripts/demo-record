@@ -1,0 +1,753 @@
+#!/usr/bin/env python3
+"""Record Dockrail demo clips on the live Hyprland desktop.
+
+Subcommands:
+  region  print the WxH+X+Y capture rectangle for the dock or sidebar
+  shot    grab a PNG of a region with a labelled 100px grid (pick coordinates)
+  run     play a scenario JSON with real pointer motion while recording
+  _ring   hidden: burn click rings into a raw recording from an events file
+
+See docs/DEMO_RECORDING.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import math
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+DEFAULT_OUT_DIR = Path("/home/admin/Videos/dockrail-demos")
+WORK_DIR = Path("/var/tmp/dockrail-demo")
+DOCK_LAYER = "smartdock"
+SIDEBAR_LAYER = "smartdock-sidebar"
+REGION_RE = re.compile(r"^(\d+)x(\d+)([+-]\d+)([+-]\d+)$")
+DEFAULT_DOCK_WIDTH = 1400
+DEFAULT_PAD = 24
+DOCK_HEADROOM = 60  # room above the dock for magnification and tooltips
+GLIDE_HZ = 120
+NUDGE_PX = 15.0  # short move after the press that crosses Qt's drag threshold
+DRAG_APPROACH = 0.8
+RING_RADIUS = 26
+RING_WIDTH = 2.5  # ring line thickness in pixels
+RING_SECONDS = 0.35
+CLEANUP_SIGNALS = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
+PACING_WARN = 0.025
+GIF_LIMIT = 8 * 1024 * 1024
+
+
+class DemoError(RuntimeError):
+    pass
+
+
+# --- hyprctl helpers ---------------------------------------------------------
+
+
+def hyprctl(*args: str) -> str:
+    res = subprocess.run(["hyprctl", *args], capture_output=True, text=True, check=False)
+    out = res.stdout.strip()
+    if res.returncode != 0 or out.startswith("unknown") or res.stderr.strip():
+        raise DemoError(f"hyprctl {' '.join(args)} failed: {out or res.stderr.strip()}")
+    return out
+
+
+def hypr_json(*args: str):
+    return json.loads(hyprctl("-j", *args))
+
+
+def dispatch(lua: str) -> None:
+    out = hyprctl("dispatch", lua)
+    if out != "ok":
+        raise DemoError(f"dispatch {lua!r} returned {out!r}")
+
+
+def cursor_pos() -> tuple[float, float]:
+    x, y = hyprctl("cursorpos").split(",")
+    return float(x), float(y)
+
+
+def warp(x: float, y: float) -> None:
+    dispatch(f"hl.dsp.cursor.move({{x={round(x)},y={round(y)}}})")
+
+
+def set_cursor_size(size: int, theme: str = "default") -> None:
+    out = hyprctl("setcursor", theme, str(size))
+    if out != "ok":
+        raise DemoError(f"setcursor returned {out!r}")
+
+
+def restore_cursor_size() -> None:
+    theme = os.environ.get("XCURSOR_THEME") or "default"
+    size = os.environ.get("XCURSOR_SIZE") or "24"
+    out = hyprctl("setcursor", theme, size)
+    if out != "ok":
+        raise DemoError(f"setcursor returned {out!r}")
+
+
+# --- geometry ----------------------------------------------------------------
+
+
+def monitors() -> list[dict]:
+    found = []
+    for m in hypr_json("monitors"):
+        scale = float(m.get("scale") or 1) or 1.0
+        found.append({
+            "name": m["name"],
+            "x": int(m["x"]),
+            "y": int(m["y"]),
+            "w": round(m["width"] / scale),
+            "h": round(m["height"] / scale),
+        })
+    return found
+
+
+def pick_monitor(name: str | None) -> dict:
+    mons = monitors()
+    if name:
+        for m in mons:
+            if m["name"] == name:
+                return m
+        raise DemoError(f"no monitor named {name}; have {', '.join(m['name'] for m in mons)}")
+    cx, cy = cursor_pos()
+    for m in mons:
+        if m["x"] <= cx < m["x"] + m["w"] and m["y"] <= cy < m["y"] + m["h"]:
+            return m
+    return mons[0]
+
+
+def layer_rect(monitor: str, namespace: str, hint: str) -> tuple[int, int, int, int]:
+    layers = hypr_json("layers").get(monitor, {}).get("levels", {})
+    for items in layers.values():
+        for item in items:
+            if item.get("namespace") == namespace:
+                return int(item["x"]), int(item["y"]), int(item["w"]), int(item["h"])
+    raise DemoError(f"no {namespace} layer on {monitor}; {hint}")
+
+
+def area_for(target: str, monitor: str | None, width: int, pad: int) -> tuple[int, int, int, int]:
+    """Return (x, y, w, h) in global logical pixels for the dock or sidebar."""
+    mon = pick_monitor(monitor)
+    mx, my, mw, mh = mon["x"], mon["y"], mon["w"], mon["h"]
+    if target == "dock":
+        lx, ly, _, _ = layer_rect(mon["name"], DOCK_LAYER, "is the dock running on that monitor?")
+        w = min(width, mw)
+        x0 = mx + (mw - w) // 2
+        y0 = max(my, ly - DOCK_HEADROOM)
+        x1 = x0 + w
+        y1 = my + mh
+    elif target == "sidebar":
+        lx, ly, lw, lh = layer_rect(
+            mon["name"], SIDEBAR_LAYER,
+            "the monitor must be in sidebar mode (dockrail presentation mode)",
+        )
+        x0 = max(mx, lx - pad)
+        y0 = max(my, ly - pad)
+        x1 = min(mx + mw, lx + lw + pad)
+        y1 = min(my + mh, ly + lh + pad)
+    else:
+        raise DemoError(f"unknown target {target!r}; use dock or sidebar")
+    w = (x1 - x0) // 2 * 2
+    h = (y1 - y0) // 2 * 2
+    return x0, y0, w, h
+
+
+def parse_region(text: str) -> tuple[int, int, int, int]:
+    m = REGION_RE.match(text.strip())
+    if not m:
+        raise DemoError(f"bad region {text!r}; expected WxH+X+Y")
+    w, h, x, y = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+    return x, y, w // 2 * 2, h // 2 * 2
+
+
+def format_region(rect: tuple[int, int, int, int]) -> str:
+    x, y, w, h = rect
+    return f"{w}x{h}{x:+d}{y:+d}"
+
+
+def area_from_spec(spec) -> tuple[int, int, int, int]:
+    if isinstance(spec, str):
+        return parse_region(spec)
+    if isinstance(spec, dict) and spec.get("target"):
+        return area_for(
+            spec["target"],
+            spec.get("monitor"),
+            int(spec.get("width", DEFAULT_DOCK_WIDTH)),
+            int(spec.get("pad", DEFAULT_PAD)),
+        )
+    raise DemoError("scenario region must be a WxH+X+Y string or {\"target\": ...}")
+
+
+def resolve_cli_area(args) -> tuple[int, int, int, int]:
+    if getattr(args, "region", None):
+        return parse_region(args.region)
+    return area_for(args.target, args.monitor, args.width, args.pad)
+
+
+# --- subcommands -------------------------------------------------------------
+
+
+def cmd_region(args) -> int:
+    print(format_region(area_for(args.target, args.monitor, args.width, args.pad)))
+    return 0
+
+
+def grid_filter(x0: int, y0: int, w: int, h: int, step: int = 100) -> str:
+    parts = []
+    lx = (-x0) % step
+    while lx < w:
+        parts.append(f"drawbox=x={lx}:y=0:w=1:h=ih:color=white@0.45:t=fill")
+        parts.append(
+            f"drawtext=text='{x0 + lx}':x={lx + 3}:y=3:fontsize=16:fontcolor=yellow"
+            ":box=1:boxcolor=black@0.6:boxborderw=3"
+        )
+        lx += step
+    ly = (-y0) % step
+    while ly < h:
+        parts.append(f"drawbox=x=0:y={ly}:w=iw:h=1:color=white@0.45:t=fill")
+        parts.append(
+            f"drawtext=text='{y0 + ly}':x=3:y={ly + 3}:fontsize=16:fontcolor=yellow"
+            ":box=1:boxcolor=black@0.6:boxborderw=3"
+        )
+        ly += step
+    return ",".join(parts)
+
+
+def check(cmd: list[str]) -> None:
+    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if res.returncode != 0:
+        raise DemoError(f"{cmd[0]} failed: {res.stderr.strip()[-600:]}")
+
+
+def cmd_shot(args) -> int:
+    x, y, w, h = resolve_cli_area(args)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    raw = WORK_DIR / f"shot-raw-{os.getpid()}.png"
+    try:
+        check(["grim", "-g", f"{x},{y} {w}x{h}", str(raw)])
+        check([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(raw), "-vf", grid_filter(x, y, w, h), "-frames:v", "1", str(out),
+        ])
+    finally:
+        raw.unlink(missing_ok=True)
+    print(f"{out}  (region {format_region((x, y, w, h))})")
+    return 0
+
+
+class Director:
+    """Drives the virtual pointer and logs button events with recorder-relative time."""
+
+    def __init__(self, pointer) -> None:
+        self.p = pointer
+        self.held: set[str] = set()
+        self.mods: list[str] = []
+        self.events: list[dict] = []
+        self.t0 = time.monotonic()
+
+    def now(self) -> float:
+        return time.monotonic() - self.t0
+
+    def log(self, kind: str, button: str) -> None:
+        x, y = cursor_pos()
+        self.events.append({
+            "t": round(self.now(), 3), "type": kind, "button": button,
+            "x": round(x), "y": round(y),
+        })
+
+    def button(self, name: str, down: bool) -> None:
+        if down:
+            self.held.add(name)
+            self.p.button(name, 1)
+        else:
+            self.p.button(name, 0)
+            self.held.discard(name)
+        self.log("press" if down else "release", name)
+
+    def glide(self, tx: float, ty: float, dur: float) -> None:
+        sx, sy = cursor_pos()
+        n = max(1, round(dur * GLIDE_HZ))
+        start = time.monotonic()
+        px, py = sx, sy
+        for i in range(1, n + 1):
+            t = i / n
+            e = t * t * (3 - 2 * t)
+            nx = sx + (tx - sx) * e
+            ny = sy + (ty - sy) * e
+            self.p.move(nx - px, ny - py)
+            px, py = nx, ny
+            delay = start + i * dur / n - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+        ax, ay = cursor_pos()
+        if abs(ax - tx) > 1 or abs(ay - ty) > 1:
+            warp(tx, ty)
+
+    def drag(self, x1: float, y1: float, x2: float, y2: float, dur: float, approach: float) -> None:
+        self.glide(x1, y1, approach)
+        time.sleep(0.35)
+        self.button("left", True)
+        time.sleep(0.2)
+        dist = math.hypot(x2 - x1, y2 - y1)
+        ux, uy = ((x2 - x1) / dist, (y2 - y1) / dist) if dist > 0 else (1.0, 0.0)
+        k = min(NUDGE_PX, dist)
+        self.glide(x1 + ux * k, y1 + uy * k, 0.15)
+        self.glide(x2, y2, dur)
+        time.sleep(0.6)
+        self.button("left", False)
+        time.sleep(0.8)
+
+
+def run_step(d: Director, step: dict) -> None:
+    if "warp" in step:
+        warp(*step["warp"])
+    elif "glide" in step:
+        d.glide(*step["glide"], dur=float(step.get("dur", 0.9)))
+    elif "wait" in step:
+        time.sleep(float(step["wait"]))
+    elif "press" in step:
+        d.button(_button(step["press"]), True)
+    elif "release" in step:
+        d.button(_button(step["release"]), False)
+    elif "click" in step:
+        name = _button(step["click"])
+        d.button(name, True)
+        time.sleep(0.08)
+        d.button(name, False)
+    elif "scroll" in step:
+        d.p.scroll(dy=float(step["scroll"]))
+        time.sleep(float(step.get("dur", 0.1)))
+    elif "drag" in step:
+        x1, y1, x2, y2 = step["drag"]
+        d.drag(x1, y1, x2, y2, float(step.get("dur", 1.1)), float(step.get("approach", DRAG_APPROACH)))
+    elif "mods_down" in step:
+        mods = list(step["mods_down"])
+        d.mods = mods
+        d.p.mod_keys(mods, 1)
+    elif "mods_up" in step:
+        d.p.mod_keys(d.mods or list(step["mods_up"]), 0)
+        d.mods = []
+    elif "shell" in step:
+        subprocess.run(step["shell"], shell=True, check=True)
+    else:
+        raise DemoError(f"unknown step: {step}")
+
+
+def _button(name: str) -> str:
+    from hypruse.wire import BUTTONS
+
+    if name not in BUTTONS:
+        raise DemoError(f"unknown button {name!r}; use one of {', '.join(BUTTONS)}")
+    return name
+
+
+def split_by_monitor(rect: tuple[int, int, int, int]) -> list[tuple[int, int, int, int]]:
+    """gpu-screen-recorder captures one monitor per process, so a region that spans
+    monitors is recorded as one piece per monitor (left to right) and stacked."""
+    x, y, w, h = rect
+    parts = []
+    for m in sorted(monitors(), key=lambda m: m["x"]):
+        ix0, ix1 = max(x, m["x"]), min(x + w, m["x"] + m["w"])
+        iy0, iy1 = max(y, m["y"]), min(y + h, m["y"] + m["h"])
+        if ix1 - ix0 >= 2 and iy1 - iy0 >= 2:
+            parts.append((ix0, iy0, (ix1 - ix0) // 2 * 2, (iy1 - iy0) // 2 * 2))
+    if len(parts) > 1 and len({(p[1], p[3]) for p in parts}) != 1:
+        raise DemoError("a region spanning monitors must cover the same rows on each one")
+    return parts or [rect]
+
+
+class RecorderGroup:
+    """One gpu-screen-recorder per monitor piece, driven like a single process."""
+
+    def __init__(self, procs, logs, pieces) -> None:
+        self.procs, self.logs, self.pieces = procs, logs, pieces
+
+    def poll(self):
+        codes = [p.poll() for p in self.procs]
+        return None if any(c is None for c in codes) else max(codes)
+
+    def send_signal(self, sig) -> None:
+        for p in self.procs:
+            if p.poll() is None:
+                p.send_signal(sig)
+
+    def wait(self, timeout=None) -> None:
+        deadline = None if timeout is None else time.monotonic() + timeout
+        for p in self.procs:
+            p.wait(None if deadline is None else max(0.0, deadline - time.monotonic()))
+
+    def kill(self) -> None:
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+
+    def close(self) -> None:
+        for f in self.logs:
+            f.close()
+
+
+def start_recorder(rect: tuple[int, int, int, int], raw: Path, log: Path):
+    rects = split_by_monitor(rect)
+    procs, logs, pieces = [], [], []
+    for i, r in enumerate(rects):
+        out = raw if len(rects) == 1 else raw.with_name(f"{raw.name}.part{i}.mp4")
+        cmd = [
+            "gpu-screen-recorder", "-w", format_region(r), "-f", "60", "-fm", "cfr",
+            "-q", "very_high", "-cursor", "yes", "-o", str(out),
+        ]
+        logf = log.open("w") if len(rects) == 1 else log.with_name(f"{log.name}.part{i}").open("w")
+        # Own session: a terminal hangup must not kill the recorder before we send SIGINT.
+        procs.append(subprocess.Popen(
+            cmd, stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        ))
+        logs.append(logf)
+        pieces.append(out)
+    group = RecorderGroup(procs, logs, pieces)
+    return group, group
+
+
+def stitch_pieces(group, raw: Path) -> None:
+    if group is None or len(group.pieces) < 2:
+        return
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    for piece in group.pieces:
+        cmd += ["-i", str(piece)]
+    n = len(group.pieces)
+    cmd += ["-filter_complex", "".join(f"[{i}:v]" for i in range(n)) + f"hstack=inputs={n}:shortest=1",
+            "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", str(raw)]
+    subprocess.run(cmd, check=True)
+    for piece in group.pieces:
+        piece.unlink(missing_ok=True)
+    for f in group.logs:
+        with contextlib.suppress(OSError):
+            Path(f.name).unlink()
+
+
+def stop_recorder(proc, raw: Path) -> None:
+    if proc is None or proc.poll() is not None:
+        return
+    proc.send_signal(signal.SIGINT)
+    try:
+        proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        raise DemoError(f"recorder did not finalize; raw file may be corrupt: {raw}")
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", text).strip("-") or "demo"
+
+
+def output_paths(out_arg: str | None, name: str) -> tuple[Path, Path, Path, Path]:
+    if out_arg:
+        final = Path(out_arg if out_arg.endswith(".mp4") else out_arg + ".mp4")
+    else:
+        final = DEFAULT_OUT_DIR / f"{name}-{datetime.now():%Y%m%d-%H%M%S}.mp4"
+    # Strip the suffix as text: names may contain dots, so with_suffix() is wrong here.
+    stem = str(final)[: -len(".mp4")]
+    return final, Path(stem + ".raw.mp4"), Path(stem + ".events.json"), Path(stem + ".gif")
+
+
+def check_pacing(raw: Path) -> None:
+    res = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "frame=pts_time", "-of", "csv=p=0", str(raw)],
+        capture_output=True, text=True, check=False,
+    )
+    pts = []
+    for line in res.stdout.splitlines():
+        value = line.strip().rstrip(",")
+        try:
+            pts.append(float(value))
+        except ValueError:
+            continue
+    gaps = [b - a for a, b in zip(pts, pts[1:])]
+    max_gap = max(gaps) if gaps else 0.0
+    print(f"pacing: {len(pts)} frames, max gap {max_gap * 1000:.1f} ms")
+    if max_gap > PACING_WARN:
+        print(f"WARNING: max frame gap {max_gap * 1000:.1f} ms exceeds {PACING_WARN * 1000:.0f} ms")
+
+
+def ring_png(color: tuple[int, int, int]) -> Path:
+    r, g, b = color
+    # Every style constant that changes the picture is part of the cache key.
+    cached = WORK_DIR / f"ring-{r}-{g}-{b}-r{RING_RADIUS}-w{RING_WIDTH}.png"
+    if cached.exists():
+        return cached
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    size = 2 * RING_RADIUS + 12
+    c = size // 2
+    d = f"hypot(X-{c},Y-{c})"
+    expr = {
+        "r": str(r), "g": str(g), "b": str(b),
+        "a": f"clip(255*({RING_WIDTH}-abs({d}-{RING_RADIUS})),0,255)",
+    }
+    geq = ":".join(f"{k}='{v}'" for k, v in expr.items())
+    tmp = cached.with_name(f".{cached.stem}.{os.getpid()}.tmp.png")
+    try:
+        check([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", f"color=c=black@0:s={size}x{size},format=rgba",
+            "-vf", f"geq={geq}", "-frames:v", "1", str(tmp),
+        ])
+        os.replace(tmp, cached)  # atomic: a half-written PNG is never picked up
+    finally:
+        tmp.unlink(missing_ok=True)
+    return cached
+
+
+def overlay_rings(raw: Path, events: list[dict], rect: tuple[int, int, int, int], out: Path) -> None:
+    if not events:
+        shutil.copyfile(raw, out)
+        return
+    press_png = ring_png((255, 200, 40))
+    release_png = ring_png((255, 255, 255))
+    half = (2 * RING_RADIUS + 12) // 2
+    x0, y0 = rect[0], rect[1]
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(raw)]
+    graph = []
+    prev = "0:v"
+    for i, ev in enumerate(events, start=1):
+        png = press_png if ev["type"] == "press" else release_png
+        cmd += ["-i", str(png)]
+        ex = int(ev["x"]) - x0 - half
+        ey = int(ev["y"]) - y0 - half
+        t = float(ev["t"])
+        label = f"v{i}"
+        graph.append(
+            f"[{prev}][{i}:v]overlay=x={ex}:y={ey}"
+            f":enable='between(t,{t:.3f},{t + RING_SECONDS:.3f})'[{label}]"
+        )
+        prev = label
+    cmd += [
+        "-filter_complex", ";".join(graph), "-map", f"[{prev}]",
+        "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
+        "-an", str(out),
+    ]
+    check(cmd)
+
+
+def make_gif(mp4: Path, gif: Path) -> None:
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    palette = WORK_DIR / f"palette-{os.getpid()}.png"
+    try:
+        for fps in (30, 20):
+            check([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp4),
+                "-vf", f"fps={fps},palettegen=stats_mode=diff", str(palette),
+            ])
+            check([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(mp4), "-i", str(palette),
+                "-filter_complex", f"[0:v]fps={fps}[x];[x][1:v]paletteuse=diff_mode=rectangle",
+                str(gif),
+            ])
+            size = gif.stat().st_size
+            if size <= GIF_LIMIT or fps == 20:
+                print(f"gif: {gif} ({fps} fps, {size / 1024 / 1024:.1f} MB)")
+                break
+            print(f"gif at {fps} fps is {size / 1024 / 1024:.1f} MB, retrying at 20 fps")
+    finally:
+        palette.unlink(missing_ok=True)
+
+
+def cmd_run(args) -> int:
+    from hypruse.wire import VirtualPointer
+
+    scenario_path = Path(args.scenario)
+    scenario = json.loads(scenario_path.read_text())
+    name = slug(scenario.get("name") or scenario_path.stem)
+    rect = area_from_spec(scenario["region"])
+    cursor_size = int(scenario.get("cursorSize", 40))
+    cursor_theme = str(scenario.get("cursorTheme", "default"))
+    lead = float(scenario.get("lead", 0.8))
+    tail = float(scenario.get("tail", 0.8))
+    steps = scenario.get("steps", [])
+
+    final, raw, events_path, gif = output_paths(args.out, name)
+    final.parent.mkdir(parents=True, exist_ok=True)
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    log = WORK_DIR / f"recorder-{os.getpid()}.log"
+
+    original = cursor_pos()
+    pointer = None
+    director = None
+    recorder = None
+    recorder_log = None
+    cursor_changed = False
+    try:
+        set_cursor_size(cursor_size, cursor_theme)
+        cursor_changed = True
+        pointer = VirtualPointer()
+        recorder, recorder_log = start_recorder(rect, raw, log)
+        director = Director(pointer)
+        director.t0 = time.monotonic()
+        time.sleep(lead)
+        if recorder.poll() is not None:
+            raise DemoError(f"recorder exited early, see {log}")
+        for step in steps:
+            run_step(director, step)
+        time.sleep(tail)
+        stop_recorder(recorder, raw)
+        stitch_pieces(recorder, raw)
+    finally:
+        # Hold SIGINT/SIGTERM/SIGHUP until every cleanup step has run.
+        blocked = signal.pthread_sigmask(signal.SIG_BLOCK, CLEANUP_SIGNALS)
+        problems = []
+
+        def attempt(fn) -> None:
+            try:
+                fn()
+            except BaseException as exc:  # every cleanup step must run
+                problems.append(str(exc) or type(exc).__name__)
+
+        def release(button: str) -> None:
+            try:
+                pointer.button(button, 0)
+            except Exception:
+                # The existing pointer is unusable; send the release on a fresh one.
+                fresh = VirtualPointer()
+                try:
+                    fresh.button(button, 0)
+                finally:
+                    fresh.close()
+            director.held.discard(button)
+
+        if director is not None and pointer is not None:
+            for name_held in list(director.held):
+                attempt(lambda b=name_held: release(b))
+        if director is not None and pointer is not None and director.mods:
+            attempt(lambda: pointer.mod_keys(director.mods, 0))
+        attempt(lambda: stop_recorder(recorder, raw))
+        if recorder_log is not None:
+            attempt(recorder_log.close)
+        if pointer is not None:
+            attempt(pointer.close)
+        if cursor_changed:
+            attempt(restore_cursor_size)
+        attempt(lambda: warp(*original))
+        for problem in problems:
+            print(f"cleanup: {problem}", file=sys.stderr)
+        signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
+
+    if not raw.exists() or raw.stat().st_size == 0:
+        raise DemoError(f"recording is missing or empty: {raw}")
+    events = director.events
+    events_path.write_text(json.dumps({
+        "name": name,
+        "region": format_region(rect),
+        "raw": str(raw),
+        "final": str(final),
+        "events": events,
+    }, indent=2) + "\n")
+    print(f"events: {events_path}")
+    check_pacing(raw)
+    log.unlink(missing_ok=True)
+
+    if args.no_ring:
+        os.replace(raw, final)
+        print(f"video: {final}")
+    else:
+        overlay_rings(raw, events, rect, final)
+        print(f"video: {final}")
+        print(f"raw: {raw}")
+    if args.gif:
+        make_gif(final, gif)
+    return 0
+
+
+def cmd_ring(args) -> int:
+    raw = Path(args.raw)
+    data = json.loads(Path(args.events).read_text())
+    events = data["events"] if isinstance(data, dict) else data
+    rect = parse_region(args.region)
+    out = Path(args.out) if args.out else raw.with_name(raw.name.replace(".raw.mp4", ".mp4"))
+    if out == raw:
+        out = raw.with_name(raw.stem + "-ring.mp4")
+    overlay_rings(raw, events, rect, out)
+    print(out)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="demo-record", description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def add_target(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--monitor", help="monitor name (default: monitor under the cursor)")
+        p.add_argument("--width", type=int, default=DEFAULT_DOCK_WIDTH, help="dock width (default 1400)")
+        p.add_argument("--pad", type=int, default=DEFAULT_PAD, help="sidebar padding (default 24)")
+
+    p = sub.add_parser("region", help="print the capture rectangle WxH+X+Y")
+    p.add_argument("--target", required=True, choices=["dock", "sidebar"])
+    add_target(p)
+    p.set_defaults(func=cmd_region)
+
+    p = sub.add_parser("shot", help="PNG of a region with a 100px coordinate grid")
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--region", help="WxH+X+Y")
+    group.add_argument("--target", choices=["dock", "sidebar"])
+    add_target(p)
+    p.add_argument("--out", required=True, help="output PNG path")
+    p.set_defaults(func=cmd_shot)
+
+    p = sub.add_parser("run", help="play a scenario JSON and record it")
+    p.add_argument("scenario", help="scenario JSON path")
+    p.add_argument("--out", help="final MP4 path (default: ~/Videos/dockrail-demos/NAME-STAMP.mp4)")
+    p.add_argument("--no-ring", action="store_true", help="skip the click rings")
+    p.add_argument("--gif", action="store_true", help="also write a GIF with the MP4's name and .gif")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("_ring", help=argparse.SUPPRESS)
+    p.add_argument("raw")
+    p.add_argument("events")
+    p.add_argument("region")
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_ring)
+    return parser
+
+
+def wire_errors() -> tuple[type[BaseException], ...]:
+    # hypruse is only needed by run and the hidden helpers; region and shot must work without it.
+    try:
+        from hypruse.wire import WireError
+    except ImportError:
+        return ()
+    return (WireError,)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    def on_term(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+        signal.signal(sig, on_term)
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130
+    except DemoError as exc:
+        print(f"demo-record: {exc}", file=sys.stderr)
+        return 1
+    except (subprocess.CalledProcessError, KeyError, ValueError, TypeError, *wire_errors()) as exc:
+        print(f"demo-record: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

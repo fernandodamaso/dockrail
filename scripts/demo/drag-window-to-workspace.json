@@ -1,0 +1,18 @@
+{
+  "name": "drag-window-to-workspace",
+  "region": {"target": "dock", "monitor": "DP-3"},
+  "cursorSize": 40,
+  "lead": 0.8,
+  "tail": 0.8,
+  "steps": [
+    {"shell": "hypruse launch --workspace 3 --wait 3 -- foot --title dockrail-demo"},
+    {"wait": 1.0},
+    {"warp": [700, 1042]},
+    {"glide": [1045, 1042], "dur": 0.8},
+    {"drag": [1045, 1042, 1216, 1036], "dur": 1.1},
+    {"glide": [1100, 1060], "dur": 0.6},
+    {"glide": [1180, 990], "dur": 0.6},
+    {"glide": [1320, 955], "dur": 0.5},
+    {"shell": "pkill -f '[f]oot --title dockrail-demo' || true"}
+  ]
+}
