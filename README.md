@@ -812,12 +812,6 @@ Window scope, workspace sorting and urgent-outside-scope affect the flat layout;
 their saved values are preserved. Use `workspaceGroups` to group applications in
 workspace cards; the legacy `groupWindows` setting is deprecated.
 
-Click a workspace card's number to switch to that workspace.
-
-<p align="center">
-  <img src="docs/images/demos/workspace-headers.gif" alt="Clicking workspace numbers on the dock switches between workspaces 2, 3 and back to 1" width="760">
-</p>
-
 By default, `workspaceMonitorScope: all` shows the same ordered monitor sections,
 workspaces and applications on every monitor dock. When more than one monitor is
 connected, each monitor section is introduced inline before its first present
