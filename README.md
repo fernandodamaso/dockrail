@@ -1,19 +1,14 @@
 # Dockrail
 
 <p align="center">
-  <img src="docs/images/banner.jpg" alt="A glass app rail floating over a mountain road at dusk" width="100%">
-</p>
-
-<p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/fernandodamaso/dockrail" alt="MIT license"></a>
   <a href="https://github.com/fernandodamaso/dockrail/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fernandodamaso/dockrail/ci.yml?branch=main&label=CI" alt="CI status"></a>
-  <a href="https://github.com/fernandodamaso/dockrail/releases/latest"><img src="https://img.shields.io/github/v/release/fernandodamaso/dockrail" alt="Latest release"></a>
 </p>
 
 A developer-focused workspace rail for Hyprland — apps, windows, workspaces, widgets, and coding-agent sessions in one surface. Built with Quickshell and Qt/QML; runs as an Omarchy plugin or standalone.
 
 <p align="center">
-  <img src="docs/images/chrome-unread.png" alt="Dockrail at the bottom of an Omarchy desktop, with the Chrome card showing unread WhatsApp and Instagram counts" width="760">
+  <img src="docs/images/dock.png" alt="Dockrail dock with pinned apps, then workspace cards grouped by monitor" width="609">
 </p>
 
 <p align="center">
@@ -31,6 +26,9 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
 Drag windows onto other workspaces, send a whole workspace to another monitor,
 or hold a file over the dock to jump to the workspace you want mid-drag.
 
+The first two need the [workspace cards layout](#workspace-cards-opt-in), which is
+off by default.
+
 **Drag a window onto another workspace** (workspace cards layout)
 
 <p align="center">
@@ -40,7 +38,7 @@ or hold a file over the dock to jump to the workspace you want mid-drag.
 **Drag a whole workspace to the other monitor** (workspace cards layout)
 
 <p align="center">
-  <img src="docs/images/demos/workspace-to-monitor.gif" alt="Dragging a whole workspace card across to the other monitor" width="860">
+  <img src="docs/images/demos/workspace-to-monitor.gif" alt="Dragging a whole workspace card across to the other monitor" width="760">
 </p>
 
 **Hold a file over the dock to jump workspaces mid-drag, then drop it**
@@ -51,21 +49,22 @@ or hold a file over the dock to jump to the workspace you want mid-drag.
 
 ### A dock that knows your workspaces
 
-<p align="center">
-  <img src="docs/images/dock.png" alt="Dockrail dock with pinned apps, then workspace cards grouped by monitor" width="609">
-</p>
-
 Pinned apps stay first and running apps are appended automatically. Optional
 workspace cards group running apps by workspace and monitor. Magnification,
 window previews, drag-to-reorder, auto-hide and Omarchy theming are built in.
 
-Previews appear when an app has several windows (flat layout).
+Previews appear when an app has several windows (in the default layout, without
+workspace cards).
 
 <p align="center">
   <img src="docs/images/demos/window-previews.gif" alt="Hovering an app with several windows shows a preview of each window" width="760">
 </p>
 
 ### Unread counts without switching windows
+
+<p align="center">
+  <img src="docs/images/chrome-unread.png" alt="Hovering Chrome on the dock opens a card with unread WhatsApp and Instagram counts" width="600">
+</p>
 
 With the optional browser-profile provider, hovering Chrome opens a card with
 unread counts for WhatsApp, Instagram and Gmail, per Chrome profile. Click a row
@@ -123,35 +122,23 @@ on the dock and in the sidebar. Click one to jump straight to it.
 <details>
 <summary>Full feature list</summary>
 
-- Pinned applications first, with running applications from every workspace appended automatically
-- Smooth pointer-distance magnification
-- Freedesktop application icons and launching
-- Configurable application-icon left, middle, and grouped-window scroll actions
-- Optional grouped window previews when hovering application icons
-- Focuses an existing application on another workspace
-- Running-application indicators
-- Dot-first application attention badges from live SNI/Hyprland state and available Omarchy notifications
-- Reduced-motion bounded attention nudge with three-second reminders while attention remains active
-- Optional authoritative application-provided launcher badge counts with dot fallback
-- First-position sliders control for the app launcher, adding applications, and auto-hide
-- Bundled Lucide SVG artwork for the Trash icon and dock context-menu actions
-- Host-owned CLI configuration, app management, and local PNG/SVG icon overrides
-- Optional dynamic Trash icon with item count, open, and confirmed empty actions
-- Compact trailing workspace switcher that mirrors the Omarchy top-bar visibility rule
-- Minimized-window markers, counts, tooltip summaries, and per-window status labels
-- Fullscreen focus emphasis that enlarges the owner and fades other dock icons
-- Per-window right-click management for workspace moves, fullscreen-with-bars,
-  Hyprland-style minimize/restore, focus, and close
-- Drag-to-reorder with persistent pinned-app order
-- Context-menu hiding with persistent restoration through `dockrail apps show`
-- Right-click actions to launch, close, pin, or unpin applications
-- Fuzzy application search for adding dock items
-- Configurable dock background transparency
-- Omarchy theme-aware surfaces, borders, corner radius, typography, and hover states
-- Optional reserved screen space while the dock is visible
-- Optional auto-hide with screen-edge reveal
-- Live JSON configuration reload
-- Multi-monitor support
+- Pinned apps first, then every running app from all workspaces
+- Magnification on hover, drag to reorder, auto-hide, and optional reserved
+  screen space
+- Window previews and per-window right-click actions: move to a workspace,
+  fullscreen, minimize, restore, focus and close
+- Optional workspace cards grouped by monitor, plus a compact workspace switcher
+- Sidebar mode per monitor, with Widgets such as Herdr agents and T3 Code threads
+- Live status for T3 Code, Herdr and Claude Desktop sessions
+- Attention dots when an app wants you, and optional numeric counts from apps
+  that report them
+- Optional browser-profile card with unread WhatsApp, Instagram and Gmail counts
+- Custom PNG or SVG icons per app, browser profile or window title
+- Trash icon with item count, open and empty
+- Fuzzy app search for adding apps
+- Follows the Omarchy theme: colors, borders, corners and fonts
+- Multiple monitors, live configuration reload, and a `dockrail` command for
+  every setting
 
 </details>
 
@@ -174,7 +161,7 @@ Optional features have additional requirements:
 
 ## Install
 
-Install the Git-managed Omarchy plugin:
+Install the Omarchy plugin:
 
 ```bash
 omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
@@ -182,15 +169,17 @@ bash ~/.config/omarchy/plugins/io.github.fernandodamaso.dockrail/install.sh --cl
 dockrail setup
 ```
 
-Omarchy does not run install hooks. The installed plugin directory is the
-checkout for this CLI command; its launchers read the current plugin files, so
-`omarchy plugin update` also refreshes CLI metadata. `dockrail setup` starts
-with the same feature-readiness checks and guides optional setup through the running host. If `${XDG_BIN_HOME:-$HOME/.local/bin}` is not on `PATH`, add it to your
-shell's `PATH` to use `dockrail` by name.
+The first command adds Dockrail to the Omarchy shell and turns it on.
+Omarchy does not run install hooks, so the second command installs the
+`dockrail` command. `dockrail setup` checks which optional features are ready
+and walks you through the rest. If `dockrail` is not found, add
+`${XDG_BIN_HOME:-$HOME/.local/bin}` to your `PATH`.
+
+Dockrail runs inside the Omarchy shell, so there is nothing else to start.
+Don't also run the standalone version below, or two docks will appear.
 
 Upgrading from SmartDock (plugin ID `io.github.fernandodamaso.smartdock`)?
-Dockrail 3.0.0 introduced the new plugin ID (retained in 3.1.0), so
-reinstall once when upgrading from SmartDock. Your settings in
+Reinstall once under the new plugin ID. Your settings in
 `~/.config/dockrail` (or legacy `~/.config/smartdock`) are kept:
 
 ```bash
@@ -198,16 +187,14 @@ omarchy plugin remove io.github.fernandodamaso.smartdock --yes
 omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
 ```
 
-The normal update command is:
+To update:
 
 ```bash
 omarchy plugin update io.github.fernandodamaso.dockrail --yes
 ```
 
-Updates pull the fork's default `main` branch and preserve
-`~/.config/dockrail/dock.json`. Installed plugin files are deployment state;
-do not edit them directly. Development belongs in a separate clone of this repository, and changes reach an installed copy
-through Git push followed by `omarchy plugin update`.
+Updates follow this repository's `main` branch and keep your settings in
+`~/.config/dockrail/dock.json`.
 
 ### Standalone installation
 
@@ -985,19 +972,9 @@ Applications stay fixed. `sidebarWidgets` stores the enabled order and
 `sidebarWidgetCollapsed` stores which cards are collapsed. See the
 [Widget system](docs/SIDEBAR_WIDGETS.md).
 
-## Run as an Omarchy plugin
+## Integrations
 
-Omarchy users should run Dockrail inside the existing Omarchy shell rather
-than starting a second Quickshell process. The installed plugin ID is
-`io.github.fernandodamaso.dockrail`:
-
-```bash
-omarchy plugin enable io.github.fernandodamaso.dockrail
-```
-
-The plugin uses `~/.config/dockrail/dock.json`, shared with the standalone
-version. Do not run the standalone and plugin versions together, or two docks
-will appear.
+Optional connections to coding agents, browsers and app launchers.
 
 ### Herdr agents
 
@@ -1264,6 +1241,9 @@ git clone https://github.com/fernandodamaso/dockrail.git
 cd dockrail
 ./scripts/run
 ```
+
+Never edit the installed plugin under `~/.config/omarchy/plugins/`. Changes
+reach an installed copy through a Git push followed by `omarchy plugin update`.
 
 Quickshell watches the QML files, so UI changes reload while developing.
 
