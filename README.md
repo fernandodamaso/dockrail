@@ -11,6 +11,8 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
   <img src="docs/images/dock.png" alt="Dockrail dock with pinned apps, then workspace cards grouped by monitor" width="609">
 </p>
 
+<p align="center"><sub>Shown with the optional workspace cards layout.</sub></p>
+
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#configure">Configure</a> ·
@@ -26,8 +28,9 @@ A developer-focused workspace rail for Hyprland — apps, windows, workspaces, w
 Drag windows onto other workspaces, send a whole workspace to another monitor,
 or hold a file over the dock to jump to the workspace you want mid-drag.
 
-The first two need the [workspace cards layout](#workspace-cards-opt-in), which is
-off by default.
+On the dock, the first two need the
+[workspace cards layout](#workspace-cards-opt-in), which is off by default.
+Sidebar mode can do both too.
 
 **Drag a window onto another workspace** (workspace cards layout)
 
@@ -53,8 +56,7 @@ Pinned apps stay first and running apps are appended automatically. Optional
 workspace cards group running apps by workspace and monitor. Magnification,
 window previews, drag-to-reorder, auto-hide and Omarchy theming are built in.
 
-Previews appear when an app has several windows (in the default layout, without
-workspace cards).
+Previews appear when an app has several windows.
 
 <p align="center">
   <img src="docs/images/demos/window-previews.gif" alt="Hovering an app with several windows shows a preview of each window" width="760">
@@ -185,6 +187,7 @@ Reinstall once under the new plugin ID. Your settings in
 ```bash
 omarchy plugin remove io.github.fernandodamaso.smartdock --yes
 omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
+bash ~/.config/omarchy/plugins/io.github.fernandodamaso.dockrail/install.sh --cli-only
 ```
 
 To update:
@@ -193,8 +196,10 @@ To update:
 omarchy plugin update io.github.fernandodamaso.dockrail --yes
 ```
 
-Updates follow this repository's `main` branch and keep your settings in
-`~/.config/dockrail/dock.json`.
+Updates follow this repository's `main` branch, also refresh the `dockrail`
+command, and keep your settings in `~/.config/dockrail/dock.json`. The plugin
+and the standalone version share that file. If you ever turn the plugin off,
+turn it back on with `omarchy plugin enable io.github.fernandodamaso.dockrail`.
 
 ### Standalone installation
 
@@ -229,7 +234,7 @@ dockrail autostart disable
 ### Update or remove
 
 `dockrail update` only refreshes an installed standalone copy from its local
-source copy. It does not update the Omarchy plugin; use the Git-managed
+source copy. It does not update the Omarchy plugin; use the
 `omarchy plugin update` command above for that.
 
 ```bash
@@ -256,7 +261,7 @@ If you switched to a local version with `dockrail dev use`, run
 ## Configure
 
 The [CLI reference](docs/CLI_REFERENCE.md) describes commands, JSON fields and
-errors; the [configuration inventory](docs/CONFIGURATION.md) lists all 58
+errors; the [configuration inventory](docs/CONFIGURATION.md) lists all 62
 settings, declared defaults and dependencies. Both ship beside the offline
 [agent guide](docs/AGENT_CONFIGURATION.md). It explains safe changes, backups,
 readback and recovery. A successful CLI response confirms only the reported
@@ -974,7 +979,7 @@ Applications stay fixed. `sidebarWidgets` stores the enabled order and
 
 ## Integrations
 
-Optional connections to coding agents, browsers and app launchers, plus
+Optional connections to coding agents and browsers, launcher badge counts, and
 per-window icon rules.
 
 ### Herdr agents
@@ -1243,8 +1248,8 @@ cd dockrail
 ./scripts/run
 ```
 
-Never edit the installed plugin under `~/.config/omarchy/plugins/`. Changes
-reach an installed copy through a Git push followed by `omarchy plugin update`.
+Never edit the installed plugin under `~/.config/omarchy/plugins/`; try your
+changes with `dockrail dev use` instead.
 
 Quickshell watches the QML files, so UI changes reload while developing.
 
