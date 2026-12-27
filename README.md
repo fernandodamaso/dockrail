@@ -1,42 +1,148 @@
 # Dockrail
 
-> Local Omarchy variant: pinned applications remain first, while grouped
-> running applications from every workspace are appended automatically.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/fernandodamaso/dockrail" alt="MIT license"></a>
+  <a href="https://github.com/fernandodamaso/dockrail/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fernandodamaso/dockrail/ci.yml?branch=main&label=CI" alt="CI status"></a>
+</p>
 
-A developer-focused workspace rail for Hyprland — apps, windows, workspaces, widgets, and coding-agent sessions in one surface, built with Quickshell and Qt/QML.
+A developer-focused workspace rail for Hyprland — apps, windows, workspaces, widgets, and coding-agent sessions in one surface. Built with Quickshell and Qt/QML; runs as an Omarchy plugin or standalone.
 
-![Dockrail running at the bottom of an Omarchy desktop](preview.png)
+<p align="center">
+  <img src="docs/images/dock.png" alt="Dockrail dock with pinned apps, then workspace cards grouped by monitor" width="609">
+</p>
+
+<p align="center"><sub>Shown with the optional workspace cards layout.</sub></p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#configure">Configure</a> ·
+  <a href="docs/CLI_REFERENCE.md">CLI reference</a> ·
+  <a href="docs/SETTINGS.md">Settings</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+## Highlights
+
+### Move things with the mouse
+
+Drag windows onto other workspaces, send a whole workspace to another monitor,
+or hold a file over the dock to jump to the workspace you want mid-drag.
+
+On the dock, the first two need the
+[workspace cards layout](#workspace-cards-opt-in), which is off by default.
+Sidebar mode can do both too.
+
+**Drag a window onto another workspace** (workspace cards layout)
+
+<p align="center">
+  <img src="docs/images/demos/window-to-workspace.gif" alt="Dragging a window from the dock onto another workspace card" width="760">
+</p>
+
+**Drag a whole workspace to the other monitor** (workspace cards layout)
+
+<p align="center">
+  <img src="docs/images/demos/workspace-to-monitor.gif" alt="Dragging a whole workspace card across to the other monitor" width="760">
+</p>
+
+**Hold a file over the dock to jump workspaces mid-drag, then drop it**
+
+<p align="center">
+  <img src="docs/images/demos/external-drag.gif" alt="Holding a file over the dock to switch to another workspace, then dropping the file there" width="760">
+</p>
+
+### A dock that knows your workspaces
+
+Pinned apps stay first and running apps are appended automatically. Optional
+workspace cards group running apps by workspace and monitor. Magnification,
+window previews, drag-to-reorder, auto-hide and Omarchy theming are built in.
+
+Previews appear when an app has several windows.
+
+<p align="center">
+  <img src="docs/images/demos/window-previews.gif" alt="Hovering an app with several windows shows a preview of each window" width="760">
+</p>
+
+### Unread counts without switching windows
+
+<p align="center">
+  <img src="docs/images/chrome-unread.png" alt="Hovering Chrome on the dock opens a card with unread WhatsApp and Instagram counts" width="600">
+</p>
+
+With the optional browser-profile provider, hovering Chrome opens a card with
+unread counts for WhatsApp, Instagram and Gmail, per Chrome profile. Click a row
+to jump to that exact tab, or mute a service you don't care about. See
+[browser activity](docs/browser-activity.md).
+
+### Your own icons, per app, profile or window
+
+<p align="center">
+  <img src="docs/images/change-icon.png" alt="Change icon dialog choosing a custom SVG for all ComfyUI windows" width="600">
+</p>
+
+Right-click any app or window and choose **Change Icon…** to use a PNG or SVG
+for the whole app, a single browser profile, or windows whose title matches.
+
+### Sidebar mode
+
+<p align="center">
+  <img src="docs/images/sidebar.png" alt="Sidebar listing monitors, workspaces, apps and windows, with T3 Code threads expanded" width="313">
+  &nbsp;
+  <img src="docs/images/sidebar-pinned.png" alt="Sidebar footer with pinned apps and the Applications entry" width="308" align="top">
+</p>
+
+Switch any monitor to a sidebar that lists monitors, workspaces, apps and
+windows, with pinned apps and Applications at the bottom. Add widgets such as
+Herdr agents and T3 Code threads. See the [sidebar reference](docs/SIDEBAR.md).
+
+Drag the dock's background to turn it into a sidebar and back.
+
+<p align="center">
+  <img src="docs/images/demos/dock-to-sidebar.gif" alt="Dragging the dock's background turns the dock into a sidebar and back again" width="760">
+</p>
+
+Drag window rows inside the sidebar.
+
+<p align="center">
+  <img src="docs/images/demos/sidebar-drag.gif" alt="Dragging window rows inside the sidebar" width="326">
+</p>
+
+### Coding-agent sessions
+
+<p align="center">
+  <img src="docs/images/t3-threads.png" alt="Hovering T3 Code shows each thread with its Working, Idle or Done status" width="600">
+</p>
+
+T3 Code threads, Herdr agents and Claude Desktop sessions show their live status
+on the dock and in the sidebar. Click one to jump straight to it.
+
+<p align="center">
+  <img src="docs/images/demos/agent-rows.gif" alt="Hovering the T3 Code icon on the dock opens the thread list with each thread's live status" width="760">
+</p>
 
 ## Features
 
-- Smooth pointer-distance magnification
-- Freedesktop application icons and launching
-- Configurable application-icon left, middle, and grouped-window scroll actions
-- Optional grouped window previews when hovering application icons
-- Focuses an existing application on another workspace
-- Running-application indicators
-- Dot-first application attention badges from live SNI/Hyprland state and available Omarchy notifications
-- Reduced-motion bounded attention nudge with three-second reminders while attention remains active
-- Optional authoritative application-provided launcher badge counts with dot fallback
-- First-position sliders control for the app launcher, adding applications, and auto-hide
-- Bundled Lucide SVG artwork for the Trash icon and dock context-menu actions
-- Host-owned CLI configuration, app management, and local PNG/SVG icon overrides
-- Optional dynamic Trash icon with item count, open, and confirmed empty actions
-- Compact trailing workspace switcher that mirrors the Omarchy top-bar visibility rule
-- Minimized-window markers, counts, tooltip summaries, and per-window status labels
-- Fullscreen focus emphasis that enlarges the owner and fades other dock icons
-- Per-window right-click management for workspace moves, fullscreen-with-bars,
-  Hyprland-style minimize/restore, focus, and close
-- Drag-to-reorder with persistent pinned-app order
-- Context-menu hiding with persistent restoration through `dockrail apps show`
-- Right-click actions to launch, close, pin, or unpin applications
-- Fuzzy application search for adding dock items
-- Configurable dock background transparency
-- Omarchy theme-aware surfaces, borders, corner radius, typography, and hover states
-- Optional reserved screen space while the dock is visible
-- Optional auto-hide with screen-edge reveal
-- Live JSON configuration reload
-- Multi-monitor support
+<details>
+<summary>Full feature list</summary>
+
+- Pinned apps first, then every running app from all workspaces
+- Magnification on hover, drag to reorder, auto-hide, and optional reserved
+  screen space
+- Window previews and per-window right-click actions: move to a workspace,
+  fullscreen, minimize, restore, focus and close
+- Optional workspace cards grouped by monitor, plus a compact workspace switcher
+- Sidebar mode per monitor, with Widgets such as Herdr agents and T3 Code threads
+- Live status for T3 Code, Herdr and Claude Desktop sessions
+- Attention dots when an app wants you, and optional numeric counts from apps
+  that report them
+- Optional browser-profile card with unread WhatsApp, Instagram and Gmail counts
+- Custom PNG or SVG icons per app, browser profile or window title
+- Trash icon with item count, open and empty
+- Fuzzy app search for adding apps
+- Follows the Omarchy theme: colors, borders, corners and fonts
+- Multiple monitors, live configuration reload, and a `dockrail` command for
+  every setting
+
+</details>
 
 ## Requirements
 
@@ -57,7 +163,7 @@ Optional features have additional requirements:
 
 ## Install
 
-Install the Git-managed Omarchy plugin:
+Install the Omarchy plugin:
 
 ```bash
 omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
@@ -65,33 +171,35 @@ bash ~/.config/omarchy/plugins/io.github.fernandodamaso.dockrail/install.sh --cl
 dockrail setup
 ```
 
-Omarchy does not run install hooks. The installed plugin directory is the
-checkout for this CLI command; its launchers read the current plugin files, so
-`omarchy plugin update` also refreshes CLI metadata. `dockrail setup` starts
-with the same feature-readiness checks and guides optional setup through the running host. If `${XDG_BIN_HOME:-$HOME/.local/bin}` is not on `PATH`, add it to your
-shell's `PATH` to use `dockrail` by name.
+The first command adds Dockrail to the Omarchy shell and turns it on.
+Omarchy does not run install hooks, so the second command installs the
+`dockrail` command. `dockrail setup` checks which optional features are ready
+and walks you through the rest. If `dockrail` is not found, add
+`${XDG_BIN_HOME:-$HOME/.local/bin}` to your `PATH`.
+
+Dockrail runs inside the Omarchy shell, so there is nothing else to start.
+Don't also run the standalone version below, or two docks will appear.
 
 Upgrading from SmartDock (plugin ID `io.github.fernandodamaso.smartdock`)?
-Dockrail 3.0.0 introduced the new plugin ID (retained in 3.1.0), so
-reinstall once when upgrading from SmartDock. Your settings in
+Reinstall once under the new plugin ID. Your settings in
 `~/.config/dockrail` (or legacy `~/.config/smartdock`) are kept:
 
 ```bash
 omarchy plugin remove io.github.fernandodamaso.smartdock --yes
 omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
+bash ~/.config/omarchy/plugins/io.github.fernandodamaso.dockrail/install.sh --cli-only
 ```
 
-The normal update command is:
+To update:
 
 ```bash
 omarchy plugin update io.github.fernandodamaso.dockrail --yes
 ```
 
-Updates pull the fork's default `main` branch and preserve
-`~/.config/dockrail/dock.json`. Installed plugin files are deployment state;
-do not edit them directly. Development belongs in a separate clone, such as
-`/home/admin/Projects/smart-omarchy-dock`, and changes reach an installed copy
-through Git push followed by `omarchy plugin update`.
+Updates follow this repository's `main` branch, also refresh the `dockrail`
+command, and keep your settings in `~/.config/dockrail/dock.json`. The plugin
+and the standalone version share that file. If you ever turn the plugin off,
+turn it back on with `omarchy plugin enable io.github.fernandodamaso.dockrail`.
 
 ### Standalone installation
 
@@ -126,7 +234,7 @@ dockrail autostart disable
 ### Update or remove
 
 `dockrail update` only refreshes an installed standalone copy from its local
-source copy. It does not update the Omarchy plugin; use the Git-managed
+source copy. It does not update the Omarchy plugin; use the
 `omarchy plugin update` command above for that.
 
 ```bash
@@ -150,298 +258,10 @@ optional providers, and migration recovery snapshots in place. Delete
 If you switched to a local version with `dockrail dev use`, run
 `dockrail dev reset` before removing or updating the plugin.
 
-## Run as an Omarchy plugin
-
-Omarchy users should run Dockrail inside the existing Omarchy shell rather
-than starting a second Quickshell process. The installed plugin ID is
-`io.github.fernandodamaso.dockrail`:
-
-```bash
-omarchy plugin enable io.github.fernandodamaso.dockrail
-```
-
-The plugin uses `~/.config/dockrail/dock.json`, shared with the standalone
-version. Do not run the standalone and plugin versions together, or two docks
-will appear.
-
-### Herdr agents
-
-Herdr agents requires Herdr 0.9.1+ for click-to-focus. With the `herdr` binary
-installed, open the sidebar **Add/Manage** picker and enable **Herdr agents**.
-Dockrail checks picker readiness without starting the Herdr provider; the existing
-provider still starts only while a Herdr consumer is active. A connected older
-server stays visible but cannot jump to an agent and shows
-`Update Herdr to 0.9.1+ to jump to agents`.
-
-Classic-dock Herdr indicators are a separate option:
-
-```bash
-dockrail config set dockHerdrIndicators true --json
-```
-
-`dockHerdrIndicators` controls classic dock indicators; it does not enable the
-sidebar Herdr agents widget.
-
-### T3 Code threads (pairing)
-
-Dockrail can show local T3 Code threads through a read-only pairing with the
-T3 server on this machine. Pairing stores a bearer session token in a `0600`
-file under the Dockrail data root; the token never appears in settings, logs
-or on a command line.
-
-```bash
-dockrail t3 pair --json
-dockrail t3 status --json
-dockrail t3 unpair --json
-```
-
-`pair` needs the `t3` CLI and a running T3 Code server. `status` exits 0 while
-paired and unexpired. `unpair` removes the local pairing; revoke the
-server-side session separately with `t3 auth session list` /
-`t3 auth session revoke <id>` when needed. Only loopback T3 servers are
-supported, and clicking a thread raises the T3 Code window (no thread
-deep link).
-
-With the `t3` binary installed, open the sidebar **Add/Manage** picker and
-enable **T3 Code threads**. If you already have sidebar widgets enabled, append
-`t3.threads` to your current requested list instead of replacing it (read it
-first with `dockrail config get sidebarWidgets --json`):
-
-```bash
-dockrail config set sidebarWidgets '["herdr.agents","t3.threads"]' --json
-dockrail config set dockT3Indicators true --json
-```
-
-`dockT3Indicators` controls classic dock indicators; it does not enable the
-sidebar widget. Re-pair when the session expires (`dockrail t3 pair`).
-
-### Claude Desktop sessions
-
-Show a working spinner on the Claude Desktop icon while one of its Claude
-Code sessions runs, an input-needed mark on permission prompts and when Claude
-asks you a question, and a done mark that clears when you open that session
-in Claude Desktop. The sidebar shows the same marks on the Claude window row
-and lists each session that needs attention under it; clicking a session row
-opens that session. Install the Claude Code hooks once, then enable the
-indicators and start a new Claude Desktop session:
-
-```bash
-dockrail claude hooks install
-dockrail config set dockClaudeIndicators true --json
-```
-
-Terminal `claude` sessions are ignored, and plain chat replies have no hook,
-so they do not animate the icon. Remove the hooks with
-`dockrail claude hooks uninstall`. Details: [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md).
-
-### Launcher badge count provider
-
-Numeric counts are optional and provider-owned. Omarchy plugin installation
-never compiles or executes an install hook. Build the small QtDBus provider
-directly from the installed plugin folder when you want application-provided
-counts:
-
-```bash
-bash "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.fernandodamaso.dockrail/scripts/build-launcher-badge-provider"
-```
-
-The script builds outside the installed plugin tree, runs the provider tests,
-and installs only the resulting executable under
-`${XDG_DATA_HOME:-$HOME/.local/share}/dockrail/providers/`. Then reload the
-dock with `omarchy restart shell` and verify with `dockrail doctor`. From a
-separate source checkout, `bash ./scripts/build-launcher-badge-provider`
-remains supported. If the binary, Qt runtime, D-Bus service, or an
-application's launcher-count support is unavailable, Dockrail keeps the
-attention dots; it does not poll or scrape another source for a number.
-
-The provider listens to the established
-`com.canonical.Unity.LauncherEntry.Update` session-bus protocol and accepts only
-typed `count` and `count-visible` properties. Standalone Dockrail intentionally
-does not own this provider and therefore remains dot-only. See
-[`docs/launcher-badge-counts.md`](docs/launcher-badge-counts.md) for architecture,
-compatibility, and local validation details.
-
-Launcher badge counts do not invoke Herdr or poll any recurring agent-status CLI.
-Herdr agent state is a separate, opt-in sidebar source: `herdr.agents` starts a
-Dockrail-owned local event provider only while the sidebar widget is active.
-LauncherEntry numeric counts remain authoritative for application badges, with
-the optional Chrome activity provider supplying only its strict fallback.
-
-### Per-window icon rules
-
-Persistent window artwork rules are keyed by the raw Wayland application ID and a
-title pattern. Only `*` is special; matching is case-insensitive across the full
-title and the first matching rule wins. Rules apply to all matching current and
-future windows and survive restart.
-
-```bash
-dockrail icons set com.mitchellh.ghostty ~/Pictures/solar.svg --title-pattern '*solar*'
-dockrail icons reset com.mitchellh.ghostty --title-pattern '*solar*'
-```
-
-Window-rule artwork has renderer precedence over profile/app-wide artwork. It can
-split grouped presentation slots by rule without changing launch, pin, hide, badge
-or workspace identity. Reset removes only the targeted rule; another matching rule
-or lower-priority artwork can immediately become visible. Missing/corrupt artwork
-keeps the rule and falls back while `renderVerified` remains false.
-
-The same rules, browser-profile artwork and app-wide overrides can be edited
-without the CLI: right-click an app, window or pinned app and choose **Change
-Icon…**. Pick a recently used image, **Choose file…** (PNG/SVG, via
-Omarchy's `omarchy-file-select` portal chooser) or **Default**,
-then choose whether it applies to all windows of the app, only one browser
-profile, or only windows whose title contains some text (saved as `*text*`).
-The dialog previews the affected open windows, **Reset to default** removes
-exactly the override currently applied, and **Save** performs one settings
-write; both the removed override and destination are checked against the
-opening snapshot, including a destination that was absent. A concurrent edit is
-refused rather than overwritten. Choosing an existing title pattern edits that
-rule in place; renaming a different rule onto it is rejected without deleting
-either rule. Choosing a narrower scope keeps the wider override. The preview
-uses the resulting settings, including surviving title/profile/app overrides;
-reset can reveal a remaining custom icon rather than the stock icon.
-
-Only one Change Icon editing session is active at a time across dock items and
-sidebar panels. Opening another closes the previous editor and ignores any late
-file-picker result. Hidden, removed or recycled source anchors close the editor;
-its file chooser is allowed to finish normally without applying a stale result.
-
-### Browser profile badges and activity
-
-Chrome can run every profile inside a single browser process, so a window's
-process or `app_id` cannot tell a work profile window from a personal one. The
-optional browser-profile provider reads Chrome's DevTools endpoint (one CDP
-browser context per profile) and publishes which profile owns each window:
-
-```bash
-bash "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.fernandodamaso.dockrail/scripts/install-browser-profile-provider"
-```
-
-The script stages its bytecode check outside the installed plugin tree and
-installs the Python helper under
-`${XDG_DATA_HOME:-$HOME/.local/share}/dockrail/providers/`. Then reload the
-dock with `omarchy restart shell` and verify with `dockrail doctor`. From a
-separate source checkout, `bash ./scripts/install-browser-profile-provider`
-remains supported. Chrome remote debugging is optional and must
-be enabled explicitly with a separate user data directory. Follow
-**[Enable Chrome profiles and tabs](docs/browser-activity.md#enable-chrome-profiles-and-tabs)**
-for setup, verification, and the security implications. Without a reachable
-endpoint the dock keeps the plain application icon.
-
-Detected profiles render as a small corner badge over the app icon: the
-profile's own photo when one exists, otherwise an initial circle in a
-deterministic color derived from the profile name. Windows of the same
-application from different profiles therefore look different. A fully custom
-artwork per profile is also available through the CLI:
-
-```bash
-dockrail icons set google-chrome ~/Pictures/work.svg --profile "Profile 1"
-dockrail icons reset google-chrome --profile "Profile 1"
-```
-
-The profile argument is the on-disk profile directory inside the browser's
-user data directory (`Default`, `Profile 1`, ...). Profile-specific artwork
-wins over the application-wide override and suppresses the automatic badge
-only after it renders. Application-wide artwork retains the profile badge.
-When the provider is not installed, these keys stay inert.
-
-The same provider can publish strict unread activity for WhatsApp, Instagram,
-and supported English or Portuguese Gmail inbox titles.
-When those rows are available, hovering Chrome opens a compact card with the
-profile label, unread count, and matching window previews; selecting a row
-activates that exact browser tab and owning window. Hover a row to reveal an
-eye control that mutes that service from the header total and Chrome badge
-fallback; muted rows stay visible and dimmed with eye-off until unmuted. Mute
-state is stored as `browserActivityMutedServices` in user settings and survives
-preference reset (`dockrail config get/set browserActivityMutedServices`).
-Only HTTPS pages with the recognized service hosts and title signals are
-accepted, and no message contents or account data leave the browser. If the
-activity provider is unavailable or a row cannot be matched exactly, previews
-and ordinary attention dots continue and Chrome may use an aggregate activity
-badge only when no authoritative LauncherEntry count is present (including an
-explicit zero or hidden state). See
-[`docs/browser-activity.md`](docs/browser-activity.md) for the provider
-contract and validation boundary. Sidebar nesting of open Chrome tabs (titles
-only) is documented in [`docs/browser-tabs.md`](docs/browser-tabs.md) and gated
-by `sidebarBrowserTabsEnabled`.
-
-### Terminal-agent launchers
-
-Dockrail bundles visible application entries that open these terminal agents
-in separate Ghostty windows:
-
-| Launcher | Desktop ID | Ghostty window class | Command |
-| --- | --- | --- | --- |
-| Pi | `smartdock-agent-pi` | `io.github.fernandodamaso.smartdock.agent.pi` | `pi` |
-| Oh My Pi | `smartdock-agent-oh-my-pi` | `io.github.fernandodamaso.smartdock.agent.oh-my-pi` | `omp` |
-| Command Code | `smartdock-agent-command-code` | `io.github.fernandodamaso.smartdock.agent.command-code` | `commandcode` |
-| Cursor Agent | `smartdock-agent-cursor` | `io.github.fernandodamaso.smartdock.agent.cursor` | `cursor-agent` |
-| Claude Code | `smartdock-agent-claude-code` | `io.github.fernandodamaso.smartdock.agent.claude-code` | `claude` |
-| Kilo Code | `smartdock-agent-kilo-code` | `io.github.fernandodamaso.smartdock.agent.kilo-code` | `kilo` |
-| Cline | `smartdock-agent-cline` | `io.github.fernandodamaso.smartdock.agent.cline` | `cline` |
-
-Each launcher runs `ghostty --gtk-single-instance=false` with a unique, valid
-GTK/Wayland application ID. Standalone users get these entries from the
-normal `./install.sh`. Plugin users can install only the launchers and icons
-directly from the installed plugin folder, without requiring Quickshell,
-installing a second dock, enabling autostart, or changing the dock configuration:
-
-```bash
-bash "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.fernandodamaso.dockrail/install.sh" --agent-assets-only
-```
-
-Then reload the dock with `omarchy restart shell` and verify with
-`dockrail doctor`. From a separate source checkout,
-`./install.sh --agent-assets-only` remains supported.
-
-The plugin itself is installed with:
-
-```bash
-omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
-```
-
-Agent grouping is best effort. Dockrail uses the terminal window's observed
-title or agent marker as a fallback because these CLIs run inside a terminal,
-so title updates can be delayed, overwritten by a shell, or unavailable. A
-manually started Pi, Oh My Pi, or Kilo session usually retains a recognizable
-title. Command Code, Cursor Agent, Claude Code, and Cline can replace their
-branded title with arbitrary session or prompt text, so only their branded
-startup/default phases are recognized outside the dedicated launchers. A
-tab or split inside Ghostty usually shares the same top-level window and cannot
-be separated reliably. The same limitation applies to multiple sessions in
-tmux. An agent running over SSH or inside a container may expose only the local
-shell/terminal title, so it can remain grouped under Ghostty instead of its
-agent launcher. These entries still provide direct launches even when runtime
-grouping cannot identify a session.
-
-## Contributing
-
-Want to try an unmerged version on your desktop? Use
-`dockrail dev use <worktree-path-or-local-branch>`, then `dockrail dev reset`
-to return to the installed copy. See [local version switching](docs/DEV_SWITCH.md)
-for setup, reload, and recovery commands.
-
-Development happens in the canonical source checkout or in your own clone,
-never in the installed Omarchy checkout:
-
-```bash
-cd /home/admin/Projects/smart-omarchy-dock
-./scripts/run
-```
-
-Quickshell watches the QML files, so UI changes reload while developing.
-
-## Project history
-
-Dockrail, formerly SmartDock for Omarchy, is an extensively developed MIT-licensed fork of
-[nick-friedrich/hyprland-dock](https://github.com/nick-friedrich/hyprland-dock).
-The upstream Git history, MIT license, and original copyright notice are
-preserved in this repository.
-
 ## Configure
 
 The [CLI reference](docs/CLI_REFERENCE.md) describes commands, JSON fields and
-errors; the [configuration inventory](docs/CONFIGURATION.md) lists all 58
+errors; the [configuration inventory](docs/CONFIGURATION.md) lists all 62
 settings, declared defaults and dependencies. Both ship beside the offline
 [agent guide](docs/AGENT_CONFIGURATION.md). It explains safe changes, backups,
 readback and recovery. A successful CLI response confirms only the reported
@@ -727,6 +547,19 @@ The current action semantics are:
   launches. Ctrl+click moves just the window a plain click would focus (same
   cycling order) to the clicked dock monitor's active workspace and focuses it.
 
+With `focus-or-launch`, Ctrl+click moves the window to the active workspace on the
+dock monitor you clicked.
+
+<p align="center">
+  <img src="docs/images/demos/ctrl-click-pull.gif" alt="Ctrl+clicking an app on the other monitor's dock moves its window to that monitor's active workspace" width="860">
+</p>
+
+Right-click a window and choose Move to Workspace.
+
+<p align="center">
+  <img src="docs/images/demos/right-click-move.gif" alt="Right-clicking a window and choosing Move to Workspace" width="760">
+</p>
+
 Existing configuration files need no migration. If either action key is absent,
 it normalizes to its default; an absent or invalid legacy `clickAction`
 normalizes to `focus-or-launch`. Older `focus` and `launch` action values are
@@ -744,6 +577,10 @@ before focus.
 Holding a file, image, text selection or other externally draggable content and
 hovering a Dockrail window or workspace navigates there without releasing the
 drag, so the original drag continues into the destination application.
+
+<p align="center">
+  <img src="docs/images/demos/external-drag.gif" alt="Holding a file over the dock to switch to another workspace, then dropping the file there" width="760">
+</p>
 
 ```json
 {
@@ -957,14 +794,6 @@ hyprctl configerrors
 
 This disables cursor warping for all workspace changes, not only dock clicks.
 
-## Roadmap
-
-- Theme integration
-
-## License
-
-[MIT](LICENSE)
-
 ### Workspace cards (opt-in)
 
 Use `dockrail config set workspaceLayout grouped --json` to enable horizontal
@@ -1083,6 +912,10 @@ and a floating icon shows the surviving group count. A click below the threshold
 keeps its configured action. Flat/vertical layouts and their pinned reordering
 remain unchanged; there is no new drag setting.
 
+<p align="center">
+  <img src="docs/images/demos/window-to-workspace.gif" alt="Dragging a window from the dock onto another workspace card" width="760">
+</p>
+
 The floating icon uses the same `DockAppIcon` renderer as the dock, including
 CLI icon overrides, bounded fallback and artwork reloads. The scene-local drag
 coordinator remains QtQuick-only; the host supplies its artwork delegate.
@@ -1116,9 +949,7 @@ dock stays revealed during the drag; previews, tooltips, competing actions,
 flicking and active-card auto-reveal pause. Card replacement is deferred, but
 live window/destination validation continues. Release rechecks the final pointer
 and live destination; lost grabs, invalid releases or incompatible layout changes
-clear the feedback without moving windows. See the
-[developer test notes](docs/superpowers/plans/2026-09-09-smartdock-workspace-drag.md)
-for automated coverage and the pointer checks that need an Omarchy desktop.
+clear the feedback without moving windows.
 
 ### Global sidebar
 
@@ -1137,14 +968,298 @@ Classic preferences remain unchanged. Check the selected host with
 `dockrail config schema --json` for the settings supported by your installation.
 See the [sidebar developer reference](docs/SIDEBAR.md) for implementation details.
 
-The [Widget system](docs/SIDEBAR_WIDGETS.md) shares host-owned provider leases
-across independently scrollable hierarchy and Widget body panes. The Widget header, PINNED and Applications remain fixed.
-A content-aware 55% hierarchy cap returns unused space; constrained height
-preserves the full Widget header when possible and otherwise hides the section
-without removing the main-header Add/Manage entry. Hidden Herdr fallback cards
-reserve no space while keeping their leases. This is not the retired compact
-footer or a configurable splitter.
-`sidebarWidgets` stores enabled order and `sidebarWidgetCollapsed` stores card
-body state. Empty configuration adds no Widget-section height/work; unknown imported
-IDs are unavailable and never executed. Test providers exist only in fixtures.
-Scrolling, focus and pointer behavior must be checked in the actual desktop session.
+<p align="center">
+  <img src="docs/images/demos/sidebar-drag.gif" alt="Dragging window rows inside the sidebar" width="326">
+</p>
+
+Widgets sit in their own scrollable section below the hierarchy, and PINNED and
+Applications stay fixed. `sidebarWidgets` stores the enabled order and
+`sidebarWidgetCollapsed` stores which cards are collapsed. See the
+[Widget system](docs/SIDEBAR_WIDGETS.md).
+
+## Integrations
+
+Optional connections to coding agents and browsers, launcher badge counts, and
+per-window icon rules.
+
+### Herdr agents
+
+Herdr agents requires Herdr 0.9.1+ for click-to-focus. With the `herdr` binary
+installed, open the sidebar **Add/Manage** picker and enable **Herdr agents**.
+Dockrail checks picker readiness without starting the Herdr provider; the existing
+provider still starts only while a Herdr consumer is active. A connected older
+server stays visible but cannot jump to an agent and shows
+`Update Herdr to 0.9.1+ to jump to agents`.
+
+Classic-dock Herdr indicators are a separate option:
+
+```bash
+dockrail config set dockHerdrIndicators true --json
+```
+
+`dockHerdrIndicators` controls classic dock indicators; it does not enable the
+sidebar Herdr agents widget.
+
+### T3 Code threads (pairing)
+
+Dockrail can show local T3 Code threads through a read-only pairing with the
+T3 server on this machine. Pairing stores a bearer session token in a `0600`
+file under the Dockrail data root; the token never appears in settings, logs
+or on a command line.
+
+```bash
+dockrail t3 pair --json
+dockrail t3 status --json
+dockrail t3 unpair --json
+```
+
+`pair` needs the `t3` CLI and a running T3 Code server. `status` exits 0 while
+paired and unexpired. `unpair` removes the local pairing; revoke the
+server-side session separately with `t3 auth session list` /
+`t3 auth session revoke <id>` when needed. Only loopback T3 servers are
+supported, and clicking a thread raises the T3 Code window and opens that
+exact thread.
+
+With the `t3` binary installed, open the sidebar **Add/Manage** picker and
+enable **T3 Code threads**. If you already have sidebar widgets enabled, append
+`t3.threads` to your current requested list instead of replacing it (read it
+first with `dockrail config get sidebarWidgets --json`):
+
+```bash
+dockrail config set sidebarWidgets '["herdr.agents","t3.threads"]' --json
+dockrail config set dockT3Indicators true --json
+```
+
+`dockT3Indicators` controls classic dock indicators; it does not enable the
+sidebar widget. Re-pair when the session expires (`dockrail t3 pair`).
+
+### Claude Desktop sessions
+
+Show a working spinner on the Claude Desktop icon while one of its Claude
+Code sessions runs, an input-needed mark on permission prompts and when Claude
+asks you a question, and a done mark that clears when you open that session
+in Claude Desktop. The sidebar shows the same marks on the Claude window row
+and lists each session that needs attention under it; clicking a session row
+opens that session. Install the Claude Code hooks once, then enable the
+indicators and start a new Claude Desktop session:
+
+```bash
+dockrail claude hooks install
+dockrail config set dockClaudeIndicators true --json
+```
+
+Terminal `claude` sessions are ignored, and plain chat replies have no hook,
+so they do not animate the icon. Remove the hooks with
+`dockrail claude hooks uninstall`. Details: [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md).
+
+### Launcher badge count provider
+
+Numeric counts are optional and provider-owned. Omarchy plugin installation
+never compiles or executes an install hook. Build the small QtDBus provider
+directly from the installed plugin folder when you want application-provided
+counts:
+
+```bash
+bash "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.fernandodamaso.dockrail/scripts/build-launcher-badge-provider"
+```
+
+The script builds outside the installed plugin tree, runs the provider tests,
+and installs only the resulting executable under
+`${XDG_DATA_HOME:-$HOME/.local/share}/dockrail/providers/`. Then reload the
+dock with `omarchy restart shell` and verify with `dockrail doctor`. From a
+separate source checkout, `bash ./scripts/build-launcher-badge-provider`
+remains supported. If the binary, Qt runtime, D-Bus service, or an
+application's launcher-count support is unavailable, Dockrail keeps the
+attention dots; it does not poll or scrape another source for a number.
+
+The provider listens to the established
+`com.canonical.Unity.LauncherEntry.Update` session-bus protocol and accepts only
+typed `count` and `count-visible` properties. Standalone Dockrail intentionally
+does not own this provider and therefore remains dot-only. See
+[`docs/launcher-badge-counts.md`](docs/launcher-badge-counts.md) for architecture,
+compatibility, and local validation details.
+
+Launcher badge counts do not invoke Herdr or poll any recurring agent-status CLI.
+Herdr agent state is a separate, opt-in sidebar source: `herdr.agents` starts a
+Dockrail-owned local event provider only while the sidebar widget is active.
+LauncherEntry numeric counts remain authoritative for application badges, with
+the optional Chrome activity provider supplying only its strict fallback.
+
+### Per-window icon rules
+
+Persistent window artwork rules are keyed by the raw Wayland application ID and a
+title pattern. Only `*` is special; matching is case-insensitive across the full
+title and the first matching rule wins. Rules apply to all matching current and
+future windows and survive restart.
+
+```bash
+dockrail icons set com.mitchellh.ghostty ~/Pictures/solar.svg --title-pattern '*solar*'
+dockrail icons reset com.mitchellh.ghostty --title-pattern '*solar*'
+```
+
+Window-rule artwork has renderer precedence over profile/app-wide artwork. It can
+split grouped presentation slots by rule without changing launch, pin, hide, badge
+or workspace identity. Reset removes only the targeted rule; another matching rule
+or lower-priority artwork can immediately become visible. Missing/corrupt artwork
+keeps the rule and falls back while `renderVerified` remains false.
+
+The same rules, browser-profile artwork and app-wide overrides can be edited
+without the CLI: right-click an app, window or pinned app and choose **Change
+Icon…**. Pick a recently used image, **Choose file…** (PNG/SVG, via
+Omarchy's `omarchy-file-select` portal chooser) or **Default**,
+then choose whether it applies to all windows of the app, only one browser
+profile, or only windows whose title contains some text (saved as `*text*`).
+The dialog previews the affected open windows, **Reset to default** removes
+exactly the override currently applied, and **Save** performs one settings
+write; both the removed override and destination are checked against the
+opening snapshot, including a destination that was absent. A concurrent edit is
+refused rather than overwritten. Choosing an existing title pattern edits that
+rule in place; renaming a different rule onto it is rejected without deleting
+either rule. Choosing a narrower scope keeps the wider override. The preview
+uses the resulting settings, including surviving title/profile/app overrides;
+reset can reveal a remaining custom icon rather than the stock icon.
+
+Only one Change Icon editing session is active at a time across dock items and
+sidebar panels. Opening another closes the previous editor and ignores any late
+file-picker result. Hidden, removed or recycled source anchors close the editor;
+its file chooser is allowed to finish normally without applying a stale result.
+
+### Browser profile badges and activity
+
+Chrome can run every profile inside a single browser process, so a window's
+process or `app_id` cannot tell a work profile window from a personal one. The
+optional browser-profile provider reads Chrome's DevTools endpoint (one CDP
+browser context per profile) and publishes which profile owns each window:
+
+```bash
+bash "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.fernandodamaso.dockrail/scripts/install-browser-profile-provider"
+```
+
+The script stages its bytecode check outside the installed plugin tree and
+installs the Python helper under
+`${XDG_DATA_HOME:-$HOME/.local/share}/dockrail/providers/`. Then reload the
+dock with `omarchy restart shell` and verify with `dockrail doctor`. From a
+separate source checkout, `bash ./scripts/install-browser-profile-provider`
+remains supported. Chrome remote debugging is optional and must
+be enabled explicitly with a separate user data directory. Follow
+**[Enable Chrome profiles and tabs](docs/browser-activity.md#enable-chrome-profiles-and-tabs)**
+for setup, verification, and the security implications. Without a reachable
+endpoint the dock keeps the plain application icon.
+
+Detected profiles render as a small corner badge over the app icon: the
+profile's own photo when one exists, otherwise an initial circle in a
+deterministic color derived from the profile name. Windows of the same
+application from different profiles therefore look different. A fully custom
+artwork per profile is also available through the CLI:
+
+```bash
+dockrail icons set google-chrome ~/Pictures/work.svg --profile "Profile 1"
+dockrail icons reset google-chrome --profile "Profile 1"
+```
+
+The profile argument is the on-disk profile directory inside the browser's
+user data directory (`Default`, `Profile 1`, ...). Profile-specific artwork
+wins over the application-wide override and suppresses the automatic badge
+only after it renders. Application-wide artwork retains the profile badge.
+When the provider is not installed, these keys stay inert.
+
+The same provider can publish strict unread activity for WhatsApp, Instagram,
+and supported English or Portuguese Gmail inbox titles.
+When those rows are available, hovering Chrome opens a compact card with the
+profile label, unread count, and matching window previews; selecting a row
+activates that exact browser tab and owning window. Hover a row to reveal an
+eye control that mutes that service from the header total and Chrome badge
+fallback; muted rows stay visible and dimmed with eye-off until unmuted. Mute
+state is stored as `browserActivityMutedServices` in user settings and survives
+preference reset (`dockrail config get/set browserActivityMutedServices`).
+Only HTTPS pages with the recognized service hosts and title signals are
+accepted, and no message contents or account data leave the browser. If the
+activity provider is unavailable or a row cannot be matched exactly, previews
+and ordinary attention dots continue and Chrome may use an aggregate activity
+badge only when no authoritative LauncherEntry count is present (including an
+explicit zero or hidden state). See
+[`docs/browser-activity.md`](docs/browser-activity.md) for the provider
+contract and validation boundary. Sidebar nesting of open Chrome tabs (titles
+only) is documented in [`docs/browser-tabs.md`](docs/browser-tabs.md) and gated
+by `sidebarBrowserTabsEnabled`.
+
+### Terminal-agent launchers
+
+Dockrail bundles visible application entries that open these terminal agents
+in separate Ghostty windows:
+
+| Launcher | Desktop ID | Ghostty window class | Command |
+| --- | --- | --- | --- |
+| Pi | `smartdock-agent-pi` | `io.github.fernandodamaso.smartdock.agent.pi` | `pi` |
+| Oh My Pi | `smartdock-agent-oh-my-pi` | `io.github.fernandodamaso.smartdock.agent.oh-my-pi` | `omp` |
+| Command Code | `smartdock-agent-command-code` | `io.github.fernandodamaso.smartdock.agent.command-code` | `commandcode` |
+| Cursor Agent | `smartdock-agent-cursor` | `io.github.fernandodamaso.smartdock.agent.cursor` | `cursor-agent` |
+| Claude Code | `smartdock-agent-claude-code` | `io.github.fernandodamaso.smartdock.agent.claude-code` | `claude` |
+| Kilo Code | `smartdock-agent-kilo-code` | `io.github.fernandodamaso.smartdock.agent.kilo-code` | `kilo` |
+| Cline | `smartdock-agent-cline` | `io.github.fernandodamaso.smartdock.agent.cline` | `cline` |
+
+Each launcher runs `ghostty --gtk-single-instance=false` with a unique, valid
+GTK/Wayland application ID. Standalone users get these entries from the
+normal `./install.sh`. Plugin users can install only the launchers and icons
+directly from the installed plugin folder, without requiring Quickshell,
+installing a second dock, enabling autostart, or changing the dock configuration:
+
+```bash
+bash "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.fernandodamaso.dockrail/install.sh" --agent-assets-only
+```
+
+Then reload the dock with `omarchy restart shell` and verify with
+`dockrail doctor`. From a separate source checkout,
+`./install.sh --agent-assets-only` remains supported.
+
+The plugin itself is installed with:
+
+```bash
+omarchy plugin add https://github.com/fernandodamaso/dockrail.git --enable --yes
+```
+
+Agent grouping is best effort. Dockrail uses the terminal window's observed
+title or agent marker as a fallback because these CLIs run inside a terminal,
+so title updates can be delayed, overwritten by a shell, or unavailable. A
+manually started Pi, Oh My Pi, or Kilo session usually retains a recognizable
+title. Command Code, Cursor Agent, Claude Code, and Cline can replace their
+branded title with arbitrary session or prompt text, so only their branded
+startup/default phases are recognized outside the dedicated launchers. A
+tab or split inside Ghostty usually shares the same top-level window and cannot
+be separated reliably. The same limitation applies to multiple sessions in
+tmux. An agent running over SSH or inside a container may expose only the local
+shell/terminal title, so it can remain grouped under Ghostty instead of its
+agent launcher. These entries still provide direct launches even when runtime
+grouping cannot identify a session.
+
+## Contributing
+
+Want to try an unmerged version on your desktop? Use
+`dockrail dev use <worktree-path-or-local-branch>`, then `dockrail dev reset`
+to return to the installed copy. See [local version switching](docs/DEV_SWITCH.md)
+for setup, reload, and recovery commands.
+
+Development happens in the canonical source checkout or in your own clone,
+never in the installed Omarchy checkout:
+
+```bash
+git clone https://github.com/fernandodamaso/dockrail.git
+cd dockrail
+./scripts/run
+```
+
+Never edit the installed plugin under `~/.config/omarchy/plugins/`; try your
+changes with `dockrail dev use` instead.
+
+Quickshell watches the QML files, so UI changes reload while developing.
+
+## Project history
+
+Dockrail, formerly SmartDock for Omarchy, is an extensively developed MIT-licensed fork of
+[nick-friedrich/hyprland-dock](https://github.com/nick-friedrich/hyprland-dock).
+The upstream Git history, MIT license, and original copyright notice are
+preserved in this repository.
+
+## License
+
+[MIT](LICENSE)
