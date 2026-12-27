@@ -335,9 +335,8 @@ class VisibilityTests(unittest.TestCase):
         visible, _ = visible_threads(self.store_with(t), NOW_MS)
         self.assertEqual([row["id"] for row in visible], ["a"])
 
-    def test_sort_needs_attention_done_idle_then_working(self) -> None:
-        # Sidebar order: needs-you (blocked) on top, then done/ready, then
-        # gray idle rows, working spinners last regardless of recency.
+    def test_sort_blocked_working_done_then_idle(self) -> None:
+        # Sidebar order: blocked on top, then working and done, idle rows last.
         w = thread(id="w", status="running", updatedAt="2026-10-23T16:00:00.000Z")
         i = thread(id="i", status="stopped", updatedAt="2026-10-23T15:00:00.000Z")
         d = thread(
@@ -353,7 +352,22 @@ class VisibilityTests(unittest.TestCase):
             updatedAt="2026-10-23T12:00:00.000Z",
         )
         visible, _ = visible_threads(self.store_with(w, i, d, b), NOW_MS)
-        self.assertEqual([row["id"] for row in visible], ["b", "d", "i", "w"])
+        self.assertEqual([row["id"] for row in visible], ["b", "w", "d", "i"])
+
+    def test_side_chat_and_workflow_step_hidden(self) -> None:
+        # T3 hides side chats and workflow steps from its listed threads; they
+        # must not linger in the dock as idle rows.
+        side = thread(
+            id="side", status="idle",
+            lineage={"relationshipToParent": "fork", "sideChat": True},
+        )
+        step = thread(
+            id="step", status="running",
+            lineage={"relationshipToParent": None, "workflowStep": True},
+        )
+        root = thread(id="root", status="idle")
+        visible, _ = visible_threads(self.store_with(side, step, root), NOW_MS)
+        self.assertEqual([row["id"] for row in visible], ["root"])
 
     def test_sort_blocked_first_then_updated(self) -> None:
         a = thread(id="a", status="running", updatedAt="2026-10-23T10:00:00.000Z")

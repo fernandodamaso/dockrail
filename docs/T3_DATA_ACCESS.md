@@ -79,7 +79,8 @@ Thread states map to the shared agent states as follows:
 | completed run you have not opened or settled | done |
 | everything else (usage-limited, stopped, read) | idle |
 
-Subagent threads appear only while blocked or working. Settlement acknowledges
+Subagent threads appear only while blocked or working. Side chats and workflow
+steps are never listed. Settlement acknowledges
 runs completed at or before that timestamp; a later failure, active request or
 ongoing work can still appear. Settled inactive threads and snoozed threads are
 hidden. Clicking an actionable thread raises the T3 Code window, revalidates
