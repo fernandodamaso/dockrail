@@ -22,10 +22,8 @@ MAX_OUTPUT_FRAME = 1024 * 1024
 
 WORKING_ACTIVITY = ("preparing", "starting", "running", "waiting")
 WORKING_STATUS = ("queued", "preparing", "starting", "running", "waiting")
-# Sidebar order: what needs the user first (blocked, then done/ready),
-# quiet idle rows after that, and working spinners last — an agent that is
-# already working needs nothing, so it sinks to the bottom.
-STATUS_RANK = {"blocked": 0, "done": 1, "idle": 2, "working": 3}
+# Sidebar order: needs-you first, then active/ready work, quiet idle rows last.
+STATUS_RANK = {"blocked": 0, "working": 1, "done": 2, "idle": 3}
 
 
 class Failure(Exception):
@@ -69,6 +67,14 @@ def _is_subagent(thread: dict[str, Any]) -> bool:
     return (
         isinstance(lineage, dict)
         and lineage.get("relationshipToParent") == "subagent"
+    )
+
+
+def _is_unlisted_child(thread: dict[str, Any]) -> bool:
+    """Side chats and workflow steps are not listed threads in T3's sidebar."""
+    lineage = thread.get("lineage")
+    return isinstance(lineage, dict) and (
+        lineage.get("sideChat") is True or lineage.get("workflowStep") is True
     )
 
 
@@ -250,6 +256,8 @@ def visible_threads(
     """Filter, sort and cap visible threads; report truncation."""
     ranked: list[tuple[int, int, str, dict[str, Any]]] = []
     for thread in store.threads.values():
+        if _is_unlisted_child(thread):
+            continue
         status = classify(thread, now_ms)
         snoozed = _parse_ms(thread.get("snoozedUntil"))
         if snoozed is not None and snoozed > now_ms:
